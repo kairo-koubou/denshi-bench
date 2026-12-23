@@ -246,6 +246,7 @@ function frame(){requestAnimationFrame(frame);const w=$('#view').clientWidth,h=$
 try{const s=JSON.parse(localStorage.cad1||'null');if(s){F=s.F;nid=s.nid;les=s.les;guide=s.guide;cfile=s.cfile||'';if(cfile)fname=Pc.name(Pc.base(cfile))}}catch(e){}title();
 {let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}if(h){load(h);history.replaceState(null,'',location.pathname)}}
 all();dialog();frame();say('立体の計算を準備しています…');
-const boot=K.load().then(()=>{if(cmd||mode!=='solid'){calc(F);hint();return}rebuild();const [t,h]=fitBox();view.t.copy(t);view.h=h;dirty=true}).catch(e=>{console.error(e);say('計算の部品を読み込めませんでした。インターネットにつないで、開き直してください。')});
+const boot=K.load().then(()=>{if(cmd||mode!=='solid'){calc(F);hint();return}rebuild();const [t,h]=fitBox();view.t.copy(t);view.h=h;dirty=true;let a=null;try{a=JSON.parse(sessionStorage.autoCase||'null');sessionStorage.removeItem('autoCase')}catch(e){}
+ if(a&&Pc.base(cfile)===a.c){const m=$('#msg');m.style.whiteSpace='normal';say(`基板に合うケースを設計しました（${a.s.join('×')}mm）。大きさは、下の「作業の履歴」をダブルクリックで直せます。よければ「ファイル」→「エクスポート」へ。ふたは「ファイル」→「開く」の「${a.l}」です。${a.k?`作りかけの設計は「${a.k}」に残しました。`:''}`,30000);setTimeout(()=>m.style.whiteSpace='',30000)}}).catch(e=>{console.error(e);say('計算の部品を読み込めませんでした。インターネットにつないで、開き直してください。')});
 window.cad={boot,get F(){return F},get vw(){return vw},get base(){return base},get f(){return f},get cmd(){return cmd},get mode(){return mode},get les(){return les},get errs(){return errs},scr,at,V3,view,OP,out,place};// 動作確認用
 }

@@ -29,7 +29,13 @@ const L=[
  steps:[...MB,['btn',0,'f25','f27','e25','e27'],['wire',0,'i18','j25'],['wire',0,'j27','T-23'],['usb',0],['prog',0]],ok:(c,x)=>x.run&&x.pressed&&x.tog>=1&&has(c,'btn')},
 {id:'mnight',lv:5,mcu:'night',t:'明るさを測る自動ライト',why:'光センサーと10kΩで電圧を分け、A0ピンで0〜1023の数字にして読んでいます。LIMITの数字で、つく暗さを変えられます。',
  steps:[...MB,['wire',0,'b19','B+16'],['wire',0,'b21','B-18'],['ldr',0,'B+3','a4'],['wire',0,'b11','b4'],['res',10000,'c4','c1'],['wire',0,'a1','B-1'],['usb',0],['prog',0]],ok:(c,x)=>x.run&&x.ar&&x.darkOn&&x.lightOff&&has(c,'ldr')},
-{id:'free',lv:0,t:'自由に作る',why:'',steps:[],ok:()=>false}];
+{id:'msweep',lv:3,mcu:'sweep',t:'サーボを左右に動かそう',why:'myservo.writeに0〜180の数字を渡すと、その角度まで回って止まります。ロボットの腕や、ラジコンのハンドルに使われる部品です。',
+ steps:[['mcu',0,'g8'],['servo',0,'a26','a27','a28'],['wire',0,'a19','d27'],['wire',0,'a21','d26'],['wire',0,'j11','e28'],['usb',0],['prog',0]],ok:(c,x)=>x.run&&has(c,'servo')&&x.sv>=90},
+{id:'mknob',lv:4,mcu:'knob',t:'つまみで動かすサーボ',why:'つまみの位置を0〜1023の数字で読み、mapで0〜180度に直しています。ラジコンの送信機と同じ考え方です。',
+ steps:[['mcu',0,'g8'],['servo',0,'d27','d28','d29'],['pot',0,'d23','d24','d25'],['wire',0,'a19','B+16'],['wire',0,'a21','B-18'],['wire',0,'B+24','a28'],['wire',0,'B-22','a27'],['wire',0,'B+20','a23'],['wire',0,'B-21','a25'],['wire',0,'b24','b11'],['wire',0,'j11','e29'],['usb',0],['prog',0]],ok:(c,x)=>x.run&&has(c,'servo')&&has(c,'pot')&&x.turned&&x.svt>=60},
+{id:'free',lv:0,t:'自由工作',why:'',steps:[],ok:()=>false}];
+// チャレンジ工作の章。並べた順が、ステージの番号になる
+const CH=[['はじめての電気',['led','two','btn','pot']],['部品のしくみを使う',['npn','fade','night','blink']],['マイコンで動かす',['mblink','mfade','mbtn','mnight']],['動く物を作る',['msweep','mknob']]],SOON=['ラジコンを作ろう！'],ORDER=CH.flatMap(c=>c[1]);
 for(const m of L)m.steps=m.steps.map(([k,v,...h])=>({k,v,h}));
 const soft=k=>k==='prog'||k==='usb';// 基板に挿す部品ではない手順
 function text({k,v,h}){if(k==='usb')return`${tok('w:usb','USBケーブル')}を、マイコンボードの差し込み口につなぐ`;if(k==='prog')return`${tok('u:codeB','プログラム')}を書き込む`;const p=P(k,v);
@@ -37,8 +43,9 @@ function text({k,v,h}){if(k==='usb')return`${tok('w:usb','USBケーブル')}を�
  if(k==='lead')return`${p}を${N(h[0])}に挿す`;if(k==='led')return`${p}の長い足（＋）を${N(h[0])}、短い足（−）を${N(h[1])}に挿す`;
  if(k==='cap')return`${p}の長い足（＋）を${N(h[0])}、帯のある側（−）を${N(h[1])}に挿す`;
  if(k==='btn')return`${p}を、中央のみぞをまたいで${N(h[0],h[1],h[2],h[3]).replace(/・\d+・\d+列目/,'列目')}に挿す`;
+ if(k==='servo')return`${p}の線の先を、茶色の線（GND）が${N(h[0])}に来るように、${N(...h)}に挿す`;
  if(k==='npn')return`${p}を、文字の面を手前にして${N(...h)}に挿す`;if(k==='pot')return`${p}を${N(...h)}に挿す`;
  return`${p}を、${N(h[0])}と${N(h[1])}に挿す`}
 function done({k,v,h},comps){if(k==='usb')return comps.some(c=>c.k==='mcu'&&c.usb);if(k==='prog')return comps.some(c=>c.k==='mcu'&&c.usb&&c.code);if(k==='mcu')return comps.some(c=>c.k==='mcu'&&c.a===h[0]);const t=h.map(node);if(k==='lead')return comps.some(c=>c.k==='bat'&&node(c[v])===t[0]);
- return comps.some(c=>{if(c.k!==k||((k==='res'||k==='cap')&&c.v!==v))return false;const q=pins(c).map(node),same=q.every((x,i)=>x===t[i]);return same||(['res','wire','ldr'].includes(k)&&q[0]===t[1]&&q[1]===t[0])})}
-return{L,text,done,soft}})();
+ return comps.some(c=>{if(c.k!==k||((k==='res'||k==='cap'||k==='npn')&&(c.v||0)!==v))return false;const q=pins(c).map(node),same=q.every((x,i)=>x===t[i]);return same||(['res','wire','ldr'].includes(k)&&q[0]===t[1]&&q[1]===t[0])})}
+return{L,CH,SOON,ORDER,text,done,soft}})();

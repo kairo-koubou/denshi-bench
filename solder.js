@@ -1,7 +1,7 @@
 // はんだ付けの計算。温度・はんだの量・なじみ具合から出来ばえを決め、不良は回路の断線やショートとして扱う
 const Solder=(()=>{
 const{node,pins,nm}=Circuit,TIP=350,MELT=215,GOOD=[.45,1.6],MAX=2.6;
-const LEGN={led:['＋の足','−の足'],cap:['＋の足','−の足'],npn:['E','B','C'],bat:['赤い線','黒い線']};
+const LEGN={led:['＋の足','−の足'],cap:['＋の足','−の足'],npn:['E','B','C'],bat:['赤い線','黒い線'],servo:['GND（茶）','＋（赤）','信号（橙）']};
 // 基板に出ている足の一覧
 const joints=comps=>comps.flatMap(c=>c.k==='mcu'?pins(c).map(h=>({h,id:c.id,k:'mcu',n:'マイコンの足',net:node(h)})):['a','b','c','d'].filter(p=>c[p]).map((p,i)=>({h:c[p],id:c.id,k:c.k,n:c.k==='bat'?'電池の'+(p==='a'?LEGN.bat[0]:LEGN.bat[1]):nm(c.k,c.v)+(LEGN[c.k]?'の'+LEGN[c.k][i]:'の足'),net:node(c[p])})));
 const fresh=()=>({a:0,w:0,burn:0});

@@ -1,9 +1,14 @@
 // 回路の計算と診断。画面や3Dには依存しない。
 // 部品: {id,k,v,a,b,c,d,p,burnt}  a〜dは挿した穴
 //  res抵抗 led(a=＋) wire cap電解コンデンサ(a=＋) ldr光センサー / bat(a=赤,b=黒)
-//  btn(a,cが左列 b,dが右列) npn(a=E b=C c=B) pot(a,c=両端 b=つまみ p=位置0〜1)
+//  btn(a,cが左列 b,dが右列) npn(a=E b=C c=B v=型番) pot(a,c=両端 b=つまみ p=位置0〜1) servo(a=GND b=＋ c=信号 ang=今の角度)
 const Circuit=(()=>{
 const LEDS={red:{n:'赤',vf:2.0,hex:'#ff1a10'},green:{n:'緑',vf:2.1,hex:'#25e04a'},blue:{n:'青',vf:3.1,hex:'#2a6bff'}};
+// トランジスタ。s:電流の向き（NPN=1、PNP=-1） max:流せる電流(A) bf:電流を何倍にするか。足の並びは、どれも文字の面から見て左からE・C・B
+const TR={0:{n:'2SC1815',m:'C1815',s:1,max:.15,bf:190,d:'NPN・150mAまで'},2120:{n:'2SC2120',m:'C2120',s:1,max:.8,bf:160,d:'NPN・800mAまで'},1015:{n:'2SA1015',m:'A1015',s:-1,max:.15,bf:170,d:'PNP・150mAまで。向きが反対で、ベースを−側へつなぐとオン'}};
+const CAPS=[1,2.2,4.7,10,22,47,100,220,470,1000,2200];
+// サーボモータ（SG90の大きさ）。止まっているとき約10mA、動くとき約150mA。信号の幅544〜2400µsが0〜180度
+const SV={idle:500,move:33,lo:544,hi:2400,deg:us=>Math.max(0,Math.min(180,(us-544)/1856*180)),us:d=>544+Math.max(0,Math.min(180,d))/180*1856};
 const VBAT=4.5,RBAT=.5,NVT=.0517,RLED=8,VT=.02585,IS=1e-14,BR=4,POT=10000;
 // Nano互換ボード（USBを左にして挿す）。g列に奥側、c列に手前側の15本
 const NT='D12 D11 D10 D9 D8 D7 D6 D5 D4 D3 D2 GND RST RX TX'.split(' '),NB='D13 3V3 REF A0 A1 A2 A3 A4 A5 A6 A7 5V RST GND VIN'.split(' '),NAMES=[...NT,...NB];
@@ -16,7 +21,7 @@ function gauss(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;
  const x=Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
 const lim=(w,o,nv,vc)=>w>vc&&w-o>2*nv?(o>0?o+nv*Math.log(1+(w-o)/nv):Math.min(w,vc)):w;
 const ldrR=lux=>Math.exp(Math.log(5e5)+(Math.log(5e3)-Math.log(5e5))*lux);
-const full=c=>c.k==='mcu'?!!c.a:c.k==='npn'||c.k==='pot'?c.a&&c.b&&c.c:c.k==='btn'?c.a&&c.b&&c.c&&c.d:c.a&&c.b;
+const full=c=>c.k==='mcu'?!!c.a:c.k==='npn'||c.k==='pot'||c.k==='servo'?c.a&&c.b&&c.c:c.k==='btn'?c.a&&c.b&&c.c&&c.d:c.a&&c.b;
 // e:{press:押しているボタンのid|'all', lux:部屋の明るさ0〜1, dt:経過秒, st:前回の状態, io:{ピン名:{m:'out'|'in'|'pull',v:0〜255}}}  dtなし＝落ち着いた後の状態
 // PWM（高速な点滅）は、オンの割合ごとに分けて計算し、平均する
 function solve(comps,e={}){const D=Object.values(e.io||{}).filter(p=>p.m==='out'&&p.v>0&&p.v<255).map(p=>p.v/255);if(!D.length)return solve1(comps,e);
@@ -30,7 +35,7 @@ function solve1(comps,e={}){
  let MP=[],gd=-1,v5=-1;if(mc){gd=id('#g');v5=id('#5');const near=new Set(comps.filter(c=>c!==mc&&full(c)).flatMap(pins).map(node));MP=mcuPins(mc).map((h,i)=>({n:NAMES[i],w:node(h)})).filter(p=>near.has(p.w));MP.forEach(p=>p.x=id(p.w))}
  const use=comps.filter(c=>full(c)&&!c.burnt&&c.k!=='mcu').map(c=>({c,k:c.k,p:id(node(c.a)),q:id(node(c.b)),r:c.c?id(node(c.c)):0,s:c.d?id(node(c.d)):0}));
  for(const u of use){const j=st.j[u.c.id];if(u.k==='led'){u.m=N++;u.vd=j??1.5;u.vf=LEDS[u.c.v].vf;u.is=.02*Math.exp(-(u.vf-.02*RLED)/NVT)}
-  if(u.k==='npn'){[u.be,u.bc]=j??[.5,0];u.bf=190+u.c.id*37%40}
+  if(u.k==='npn'){[u.be,u.bc]=j??[.5,0];const t=TR[u.c.v]||TR[0];u.t=t.s;u.bf=t.bf+u.c.id*37%40}
   if(u.k==='cap'){u.C=u.c.v*1e-6*(1+(u.c.id*29%7-3)*.008);u.v0=st.q[u.c.id]??0}}
  let x=[],ok=false;
  for(let it=0;it<250;it++){
@@ -39,22 +44,22 @@ function solve1(comps,e={}){
   for(let i=0;i<N;i++)A[i][i]+=1e-9;
   if(mc){g(v5,gd,1/.3);j(v5,gd,-5/.3);for(const p of MP){const o=(e.io||{})[p.n];if(p.n==='GND')g(p.x,gd,100);else if(p.n==='5V')g(p.x,v5,100);else if(p.n==='3V3'){g(p.x,gd,1);j(p.x,gd,-3.3)}else if(o&&o.m==='out'){g(p.x,gd,1/25);j(p.x,gd,-(o.v?5:0)/25)}else if(o&&o.m==='pull')g(p.x,v5,1/35000)}}
   for(const u of use){const{k,p,q,r,s,c}=u;
-   if(k==='res')g(p,q,1/c.v);else if(k==='wire')g(p,q,100);else if(k==='ldr')g(p,q,1/ldrR(lux));
+   if(k==='res')g(p,q,1/c.v);else if(k==='wire')g(p,q,100);else if(k==='ldr')g(p,q,1/ldrR(lux));else if(k==='servo'){g(p,q,1/(e.mv&&e.mv[c.id]?SV.move:SV.idle));g(r,p,1e-5)}
    else if(k==='bat'){g(p,q,1/RBAT);j(p,q,-VBAT/RBAT)}
    else if(k==='cap'){const G=e.dt?u.C/e.dt:1e-9;g(p,q,G);if(e.dt)j(p,q,-G*u.v0)}
    else if(k==='pot'){const w=1-(c.p??.5);g(p,q,1/(5+POT*w));g(q,r,1/(5+POT*(1-w)))}
    else if(k==='btn'){g(p,r,100);g(q,s,100);if(e.press==='all'||e.press===c.id)g(p,q,100)}
    else if(k==='led'){g(p,u.m,1/RLED);const x=u.is*Math.exp(Math.min(u.vd/NVT,300)),gd=x/NVT+1e-12;g(u.m,q,gd);j(u.m,q,x-u.is-gd*u.vd)}
-   else if(k==='npn'){const E=p,K=q,b=r,x=IS*Math.exp(Math.min(u.be/VT,60)),y=IS*Math.exp(Math.min(u.bc/VT,60)),ge=x/VT,gc=y/VT;
-    g(b,E,ge/u.bf+1e-12);j(b,E,(x-IS)/u.bf-ge/u.bf*u.be);g(b,K,gc/BR+1e-12);j(b,K,(y-IS)/BR-gc/BR*u.bc);
-    vg(K,E,b,E,ge);vg(K,E,b,K,-gc);j(K,E,x-y-ge*u.be+gc*u.bc)}}
+   else if(k==='npn'){const E=p,K=q,b=r,z=u.t,x=IS*Math.exp(Math.min(u.be/VT,60)),y=IS*Math.exp(Math.min(u.bc/VT,60)),ge=x/VT,gc=y/VT;
+    g(b,E,ge/u.bf+1e-12);j(b,E,z*((x-IS)/u.bf-ge/u.bf*u.be));g(b,K,gc/BR+1e-12);j(b,K,z*((y-IS)/BR-gc/BR*u.bc));
+    vg(K,E,b,E,ge);vg(K,E,b,K,-gc);j(K,E,z*(x-y-ge*u.be+gc*u.bc))}}
   x=N?gauss(A,B):[];const V=n=>n<0?0:x[n];let d=0;
   for(const u of use){if(u.k==='led'){const w=lim(V(u.m)-V(u.q),u.vd,NVT,u.vf-.4);d=Math.max(d,Math.abs(w-u.vd));u.vd=w}
-   if(u.k==='npn'){const a=lim(V(u.r)-V(u.p),u.be,VT,.55),b=lim(V(u.r)-V(u.q),u.bc,VT,.55);d=Math.max(d,Math.abs(a-u.be),Math.abs(b-u.bc));u.be=a;u.bc=b}}
+   if(u.k==='npn'){const a=lim(u.t*(V(u.r)-V(u.p)),u.be,VT,.55),b=lim(u.t*(V(u.r)-V(u.q)),u.bc,VT,.55);d=Math.max(d,Math.abs(a-u.be),Math.abs(b-u.bc));u.be=a;u.bc=b}}
   if(d<1e-6){ok=true;break}}
  out.ok=ok;const V=n=>n<0?0:x[n];out.v[G0]=0;for(const n in ix)out.v[n]=x[ix[n]];
  for(const u of use){const{k,c}=u,dv=V(u.p)-V(u.q);let i=0;
-  if(k==='res')i=dv/c.v;else if(k==='wire')i=dv*100;else if(k==='ldr')i=dv/ldrR(lux);else if(k==='bat')i=(VBAT-dv)/RBAT;
+  if(k==='res')i=dv/c.v;else if(k==='wire')i=dv*100;else if(k==='ldr')i=dv/ldrR(lux);else if(k==='servo')i=-dv/(e.mv&&e.mv[c.id]?SV.move:SV.idle);else if(k==='bat')i=(VBAT-dv)/RBAT;
   else if(k==='led'){i=(V(u.p)-V(u.m))/RLED;st.j[c.id]=u.vd}
   else if(k==='cap'){i=e.dt?u.C/e.dt*(dv-u.v0):0;out.cv[c.id]=dv;if(e.dt)st.q[c.id]=dv}
   else if(k==='npn'){i=IS*(Math.exp(Math.min(u.be/VT,60))-Math.exp(Math.min(u.bc/VT,60)))-IS/BR*(Math.exp(Math.min(u.bc/VT,60))-1);st.j[c.id]=[u.be,u.bc]}
@@ -68,19 +73,31 @@ function solve1(comps,e={}){
  return out}
 
 // 文中の‹印|文字›は、クリックするとその場所が光る言葉になる
-const tok=(k,s)=>`‹${k}|${s}›`,OHM=v=>v>=1000?v/1000+'kΩ':v+'Ω';
+const tok=(k,s)=>`‹${k}|${s}›`,OHM=v=>v>=1e6?+(v/1e6).toPrecision(4)+'MΩ':v>=1000?+(v/1000).toPrecision(4)+'kΩ':v+'Ω';
+// 抵抗の色の帯。E24＝お店でふつうに売っている値。3けたの値は、本物と同じ5本帯にする
+const E24=[10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91],HUE=[['黒','#111111'],['茶','#6b3a1c'],['赤','#c62820'],['橙','#e8751a'],['黄','#e8c51a'],['緑','#2f8f3e'],['青','#2558b8'],['紫','#7b3fb5'],['灰','#8a8d90'],['白','#f4f4f2']],GOLD=['金','#c9a13a'],SILVER=['銀','#b4bac0'];
+const digits=v=>{let e=Math.floor(Math.log10(v)+1e-9)-2,d=Math.round(v/10**e);if(d>999){d/=10;e++}return d%10?[d,e]:[d/10,e+1]};
+const ohmFix=v=>{const[d,e]=digits(Math.max(1,Math.min(1e7,v)));return+(d*10**e).toPrecision(3)};
+function bands(v){const[d,e]=digits(v);return[...String(d)].map(x=>HUE[x]).concat([e>=0?HUE[e]:e===-1?GOLD:SILVER,d>99?HUE[1]:GOLD])}
+const isE24=v=>{const[d]=digits(v);return E24.includes(d)},nearE24=v=>{let b=0,q=9e9;for(let e=-1;e<7;e++)for(const d of E24){const x=+(d*10**e).toPrecision(2),r=Math.abs(Math.log(x/v));if(x>=1&&x<=1e7&&r<q){q=r;b=x}}return b};
 const place=n=>n==='T+'?'奥の＋ライン':n==='T-'?'奥の−ライン':n==='B+'?'手前の＋ライン':n==='B-'?'手前の−ライン':n.slice(1)+'列目の'+(n[0]==='L'?'手前側':'奥側');
 const where=h=>tok('n:'+node(h),place(node(h)));
-const nm=(k,v)=>({res:'抵抗'+OHM(v),led:(LEDS[v]||{}).n+'LED',wire:'ジャンパー線',bat:'電池',btn:'押しボタン',npn:'トランジスタ',pot:'可変抵抗',cap:`コンデンサ${v}µF`,ldr:'光センサー',mcu:'マイコンボード',lead:v==='a'?'電池の赤い線（＋）':'電池の黒い線（−）'})[k];
+const nm=(k,v)=>({res:'抵抗'+OHM(v),led:(LEDS[v]||{}).n+'LED',wire:'ジャンパー線',bat:'電池',btn:'押しボタン',npn:'トランジスタ'+(v&&TR[v]?TR[v].m:''),servo:'サーボモータ',pot:'可変抵抗',cap:`コンデンサ${v}µF`,ldr:'光センサー',mcu:'マイコンボード',lead:v==='a'?'電池の赤い線（＋）':'電池の黒い線（−）'})[k];
 const cn=c=>tok('c:'+c.id,nm(c.k,c.v)),ma=i=>(i*1000).toFixed(i<.001?2:1)+'mA';
 const LIT=.0001,SEE=.0006,MAX=.02,BURN=.05;
 const flip=c=>c.k==='npn'?{...c,a:c.c,c:c.a}:{...c,a:c.b,b:c.a};
 const litN=(comps,r)=>comps.filter(c=>c.k==='led'&&!c.burnt&&r.i[c.id]>LIT).length;
+// サーボのようす {pw:電源の電圧, pin:信号の線がつながったマイコンのピン, sig:信号の電圧（平均）}
+function servo(comps,r,c){const V=h=>r.v[node(h)]||0,M=comps.find(q=>q.k==='mcu'&&q.a),seen=new Set([node(c.c)]);for(let n=-1;n!==seen.size;){n=seen.size;for(const q of comps)if((q.k==='wire'||q.k==='res'&&q.v<=2200)&&q.a&&q.b){const a=node(q.a),b=node(q.b);if(seen.has(a)&&!/^[TB]/.test(a))seen.add(b);if(seen.has(b)&&!/^[TB]/.test(b))seen.add(a)}}
+ const i=M?mcuPins(M).findIndex((h,i)=>/^[AD]\d/.test(NAMES[i])&&seen.has(node(h))):-1;return{pw:V(c.b)-V(c.a),pin:i<0?'':NAMES[i],sig:V(c.c)-V(c.a)}}
 // 初心者向けの診断 {t:見出し,s:説明,c:'good'|'bad'|''}
 function diagnose(comps,r,o={}){
  const F=comps.filter(full),leds=F.filter(c=>c.k==='led'),burnt=leds.find(c=>c.burnt);
  if(o.short??r.ib>1)return{c:'bad',h:1,t:comps.some(c=>c.k==='mcu'&&c.usb)?'ショートしています！すぐUSBを抜こう':'ショートしています！すぐ電池をはずそう',s:'電源の＋と−が、抵抗やLEDを通らず直接つながっています。本物では電池や線がとても熱くなり危険です。'};
  if(burnt)return{c:'bad',h:1,t:cn(burnt)+'が壊れました',s:`電流が流れすぎです。LEDを取りはずし、${tok('p:res:330','抵抗330Ω')}を通る回路にして、新しいLEDを挿そう。`};
+ const hot=F.find(c=>c.k==='res'&&r.i[c.id]**2*c.v>.26);if(hot)return{c:'bad',h:1,t:cn(hot)+'が、熱くなりすぎます',s:`約${(r.i[hot.id]**2*hot.v).toFixed(1)}Wの熱が出ています。この抵抗は0.25Wまでです。本物では、こげたり、やけどをしたりします。もっと大きいΩの抵抗にしよう。`};
+ const tq=!F.some(c=>c.k==='cap')&&F.find(c=>c.k==='npn'&&Math.abs(r.i[c.id])>(TR[c.v]||TR[0]).max);if(tq)return{c:'bad',h:1,t:cn(tq)+'に、電流が流れすぎです',s:`約${Math.round(Math.abs(r.i[tq.id])*1000)}mA流れています。このトランジスタは${(TR[tq.v]||TR[0]).max*1000}mAまでです。抵抗を大きくするか、もっと電流を流せる種類に替えよう。`};
+ const rs=F.find(c=>c.k==='servo'&&servo(comps,r,c).pw<-1);if(rs)return{c:'bad',h:1,t:cn(rs)+'の＋と−が逆です',s:'赤い線が＋、茶色の線がGND（−）です。本物では、逆につなぐとこわれることがあります。'};
  const rc=F.find(c=>c.k==='cap'&&r.cv[c.id]<-.8);if(rc&&comps.filter(c=>c.k==='npn').length<2)return{c:'bad',t:cn(rc)+'の向きが逆です',s:'電解コンデンサは、帯のある側が−です。本物では逆につなぐと破裂する危険があります。'};
  for(const c of F)if((c.k==='led'||c.k==='res'||c.k==='cap'||c.k==='ldr')&&node(c.a)===node(c.b))return{c:'bad',t:cn(c)+'の両足が同じ場所につながっています',s:where(c.a)+'は、中でつながった1本の金具です。片方の足を別の列に挿そう。'};
  if(!r.on)return null;
@@ -101,4 +118,4 @@ function diagnose(comps,r,o={}){
  for(const c of F){if(c.k==='mcu')continue;const open=G(c).filter(g=>!F.some(q=>q!==c&&pins(q).some(h=>g.some(k=>node(k)===node(h)))));if(open.length>(c.k==='pot'?1:0))return{c:'',t:'まだ回路が途切れています',s:`${cn(c)}がある${where(open[0][0])}に、ほかの部品がつながっていません。`}}
  if(M)return leds.length?{c:'',t:'LEDがまだ光りません',s:'プログラムのピン番号と、線を挿したピンが合っているか、GNDまでつながっているか確かめよう。'}:null;
  return leds.length?{c:'',t:'まだ電気が一周していません',s:'電池の＋から出て、部品を通り、電池の−に戻る輪になっているか確かめよう。'}:null}
-return{LEDS,PIN,NT,NB,pins,node,full,solve,diagnose,where,place,tok,nm,OHM,ma,litN,LIT,SEE,BURN}})();
+return{TR,CAPS,SV,servo,bands,ohmFix,isE24,nearE24,LEDS,PIN,NT,NB,pins,node,full,solve,diagnose,where,place,tok,nm,OHM,ma,litN,LIT,SEE,BURN}})();

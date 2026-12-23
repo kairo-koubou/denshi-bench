@@ -54,9 +54,11 @@ function hole(tri,mx,xr,top,z,y,r){const s=.05,A=map(-9,0,9,top,s,0),R=new T.Mat
  for(let q=n;q<A.h-n;q+=1)for(let c=n;c<A.w-n;c+=1){const Z=A.x0+(c+.5)*s,Y=(q+.5)*s,k=Math.hypot(Z-z,Y-y);if(k>=bd)continue;let ok=1;for(let e=-n;e<=n&&ok;e++)for(let f=-n;f<=n;f++)if(e*e+f*f<=n*n&&A.a[(q+e)*A.w+c+f]){ok=0;break}if(!ok)continue;
   // まわりがかべで囲まれているか（ケースの外側ではないか）
   let u=0,l=0,g=0;for(let e=q;e<A.h;e++)if(A.a[e*A.w+c]){u=1;break}for(let e=c;e>=0;e--)if(A.a[q*A.w+e]){l=1;break}for(let e=c;e<A.w;e++)if(A.a[q*A.w+e]){g=1;break}if((l&&g)){bd=k;best={z:Z,y:Y,u}}}return best}
+// 手前のかべの穴。左回りに90度まわして、左のかべと同じ方法で調べる。zにはx方向の位置が入る
+const holeF=(tri,mx,zr,top,x,y,r)=>hole(tri,new T.Matrix4().set(0,0,-1,0, 0,1,0,0, 1,0,0,0, 0,0,0,1).multiply(mx),-zr,top,x,y,r);
 return{list:read,
  // 印刷した物を箱に入れる。同じ物がもう箱にあれば、それを使う
  add(tri,o){const g=pack(tri);if(!g)return null;const L=read(),same=L.find(m=>!m.o&&m.c===o.c&&m.n===o.n&&m.v===g.v&&m.i===g.i);if(same)return same.id;const id=Math.max(0,...L.map(m=>m.id))+1;L.push({id,...o,...g,o:null});return write(L)?id:null},
  set(id,o){const L=read(),m=L.find(m=>m.id===id);if(!m)return false;m.o=o;return write(L)},
  del(id){write(read().filter(m=>m.id!==id))},
- size:m=>m.s.map(v=>Math.round(v*10)/10).join('×')+' mm',tris,geo,mat,quat,map,raise,rest,fit,hole}})();
+ size:m=>m.s.map(v=>Math.round(v*10)/10).join('×')+' mm',tris,geo,mat,quat,map,raise,rest,fit,hole,holeF}})();

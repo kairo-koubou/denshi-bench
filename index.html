@@ -2,11 +2,11 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>3D電子工作ベンチ</title>
-<meta name="claude:search" content="ブラウザで遊べる3Dの電子工作シミュレーター。作業机のカッターマットの上で、手が部品を持ち、ブレッドボードに部品を挿し、点灯からマイコン（Arduino Nano互換）のLチカまで12のお題に挑戦する。はんだ付けもできて、組んだ回路はKiCadの回路図として保存できる。説明の量を選べて、配線図と回路図つき。現実で作るための部品リスト・費用の目安・購入先も出る。breadboard, Arduino and soldering simulator.">
+<meta name="claude:search" content="ブラウザで遊べる3Dの電子工作シミュレーター。作業机のカッターマットの上で、手が部品を持ち、ブレッドボードに部品を挿し、点灯からマイコン（Arduino Nano互換）のLチカやサーボモータまで、自由な工作と14のチャレンジが楽しめる。はんだ付けもできて、組んだ回路はKiCadの回路図として保存できる。説明の量を選べて、配線図と回路図つき。現実で作るための部品リスト・費用の目安・購入先も出る。breadboard, Arduino and soldering simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
-.bdz{background:#eef4ee;border-radius:6px;padding:8px 12px;margin:0 0 6px;font-size:14px}
+.bdz{background:#eef4ee;border-radius:6px;padding:8px 12px;margin:0 0 6px;font-size:14px}.bdz button{margin:8px 0 2px}.bdz small{display:block}
 :root{color-scheme:dark;--steel:#1d1f20;--steel2:#2d3031;--paper:#fff6d8;--ink:#2a2419;--red:#e23b2e;--yel:#ffc928}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -24,8 +24,6 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #memo li.now{font-weight:900}#memo li.now::before{border-color:var(--red);background:#fff}
 #memo li.ok{color:#7d7153}#memo li.ok::before{background:#5d5238;border-color:#5d5238;box-shadow:inset 0 0 0 2px var(--paper)}
 #memo button{background:var(--red);color:#fff;width:100%;margin-top:8px}#memo button:hover{background:#b92a1f}
-#views{position:absolute;right:16px;top:16px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 320px)}
-#views button{background:#1d1f20e0}#views button[aria-pressed=true]{background:var(--yel)}
 #say{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:min(660px,calc(100% - 32px));background:#1d1f20f0;border-radius:10px;padding:10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 16px #0006}
 #say b{font-weight:900;font-size:16px}#say.good{background:#fff;color:#1b1b1b}#say.bad{background:var(--red)}
 #say span{display:block;font-size:14px}
@@ -43,7 +41,17 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #memo .two{display:flex;gap:8px;margin-top:8px}#memo .two button{margin:0;padding:6px 8px}#memo #sheetB{background:#33506b}#memo #sheetB:hover{background:#263d53}#memo.quiet #steps{display:none}
 .seg{display:flex;gap:4px;margin:4px 0 8px}.seg button{flex:1;padding:6px 4px}
 .mr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #d9d5c8;padding:8px 0}.mr i{width:30px;height:30px;border-radius:6px;border:1px solid #0003;flex:none}.mr div{flex:1 1 180px}.mr b,.mr small{display:block;overflow-wrap:anywhere}.mr .red{background:var(--red);color:#fff}.mr .red:hover{background:#b92a1f}#made .paper{width:min(640px,100%)}#made[hidden]{display:none}
-#sheet,#shop,#made{position:fixed;inset:0;z-index:20;background:#14100bd9;padding:16px;display:grid;place-items:center}
+#tray .paper{width:min(960px,100%)}#tray[hidden]{display:none}.tw{display:grid;grid-template-columns:1fr 1.1fr;gap:8px 24px}.tw p{margin:0 0 6px;font-size:14px}.tw h3{margin:0 0 6px;font-size:16px}#trayG{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#c9cccb;padding:8px;border-radius:8px}#trayG button{min-height:74px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:1.25;background:#fff}#trayG button[aria-pressed=true]{background:var(--yel)}#trayG .e{color:#6a6a66}#tray i{width:24px;height:12px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px #0003}#trayM{margin-top:8px!important}#tray fieldset{border:1px solid #cfcabb;border-radius:8px;padding:6px 12px 10px;margin:0 0 10px}#tray legend{font-weight:900;font-size:14px}.oh{display:flex;gap:8px;align-items:center;margin-bottom:6px}#ohm{width:110px}#ohm,#ohmU{font:inherit;font-weight:700;color:#222;background:#fff;border:2px solid #6d6858;border-radius:6px;min-height:44px;padding:4px 8px}#ohmV{display:flex}#ohmE{min-height:32px;padding:2px 10px;font-size:13px}#ohmB{background:var(--red)!important;color:#fff}#tray button:disabled{opacity:.45;cursor:default}#trayL{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#trayL button{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;min-height:38px}#trayL small{font-weight:400;font-size:12px}@media(max-width:700px){.tw{grid-template-columns:1fr}}
+#tray h3 span{font-weight:700;font-size:14px;color:#5c5647}#trayG button{touch-action:none;cursor:grab}#trayG button.over{outline:3px solid #0a6ebd}#trayG button.src{opacity:.35}#tray #trayE{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;border:2px dashed #8b7a50;background:#f6f1df;min-height:58px}#tray #trayE.on{background:#ffd9d3;border-color:var(--red)}#tray #trayE:disabled{opacity:1;color:#5c5647}#trayD{position:fixed;z-index:40;pointer-events:none;background:#fff;color:#222;border-radius:8px;padding:6px 12px;font-weight:700;box-shadow:0 6px 18px #0008;transform:translate(-50%,-60%);display:flex;gap:6px;align-items:center}#tray .add{background:var(--red);color:#fff}#tray .add:hover{background:#b92a1f}#tray .oh select{flex:1;font:inherit;font-size:14px;font-weight:700;color:#222;background:#fff;border:2px solid #6d6858;border-radius:6px;min-height:44px;padding:4px 8px}#tray #ohmU{flex:none}
+.ib{width:44px;height:44px;padding:9px;background:#1d1f20e0;flex:none}.ib svg{display:block;width:26px;height:26px}.ib svg,#menu .mode svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#topR{position:absolute;right:16px;top:16px;display:flex;gap:6px;z-index:4}#views{display:flex;gap:6px}.coding #topR{display:none}.soldering #roomB,.soldering #menuB,.soldering #menu{display:none}
+#menu{position:absolute;right:16px;top:66px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 80px);overflow-y:auto;background:var(--steel);border:2px solid #575c5e;border-radius:12px;padding:12px;z-index:7;box-shadow:0 10px 30px #000a;display:grid;gap:10px}
+#menu .mode{display:grid;grid-template-columns:1fr 1fr;gap:6px}#menu .mode button{display:grid;justify-items:center;gap:2px;padding:9px 4px}#menu .mode svg{width:30px;height:30px}#menu .vr{display:flex;justify-content:space-between}#menu .vr .ib{background:var(--steel2)}#menu .vr .ib[aria-pressed=true]{background:var(--yel)}#menu .ml{display:grid;gap:4px}#menu .ml button{text-align:left}
+#menu #brd{margin:0}#menu #brd button{flex:auto;padding:4px 6px;font-size:14px;white-space:nowrap}
+#memo #misB{background:#fff;color:var(--ink);border:2px solid #8b7a50;font-weight:900;font-size:16px;line-height:1.3;text-align:left;margin:4px 0 6px}#memo #misB:hover{background:#fdf3cf}#memoO{padding:9px;width:44px}
+#chal .paper{width:min(880px,100%)}#chal[hidden]{display:none}#chalD h3{font-size:16px;margin:12px 0 6px}#chalD .cg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#chalD .cg button{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;text-align:left;padding:8px 10px;min-height:80px;align-content:space-between;border:2px solid transparent;line-height:1.3}#chalD .cg button[aria-current=true]{border-color:var(--red)}#chalD i{font-style:normal;font-weight:900;font-size:22px;color:#5c5647}#chalD .st{justify-self:end;font-size:12px;color:#5c5647}#chalD .cg button.done{background:#d5ecd9}#chalD .done .st{color:#14682c;font-weight:900}#chalD .cg b{grid-column:1/3;font-size:14px}#chalD button:disabled{opacity:.6;cursor:default}
+@media(max-width:760px){#topR{right:12px;top:10px}#chalD .cg{grid-template-columns:1fr 1fr}#memo{right:120px!important}#views{position:absolute;right:0;top:50px}#menu{top:60px;right:12px}#memo #misB{grid-column:1/3;margin:4px 0}#memo .two{grid-column:1/3!important;grid-row:auto!important}}
+#sheet,#shop,#made,#tray,#chal{position:fixed;inset:0;z-index:20;background:#14100bd9;padding:16px;display:grid;place-items:center}
 .paper{color-scheme:light;background:#fff;color:#222;border-radius:4px;width:min(1100px,100%);max-height:100%;overflow:auto;padding:16px 20px;box-shadow:0 12px 40px #000a}.paper h2{margin:0;font-size:20px;flex:1 1 200px}
 .paper .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.paper button{background:#e6e3da}.paper button:hover{background:#d8d4c7}.paper button[aria-pressed=true]{background:var(--yel)}
 #sheetD svg{display:block;width:100%;height:auto;max-height:calc(100vh - 190px)}.paper details{margin-top:8px;font-size:14px}.paper summary{cursor:pointer;font-weight:900;min-height:32px}.paper details p{margin:4px 0}
@@ -51,7 +59,7 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #shop .sum{display:flex;gap:8px 32px;flex-wrap:wrap;margin:4px 0 12px}#shop .sum div{font-size:13px}#shop .sum strong{display:block;font-size:22px;font-weight:900}#shop h3{font-size:16px;margin:16px 0 4px}#shop li{margin:3px 0}#shop textarea{width:100%;height:140px}
 #code{position:absolute;right:12px;top:12px;bottom:12px;width:min(440px,calc(100% - 24px));background:var(--steel);border:2px solid #575c5e;border-radius:10px;padding:12px;z-index:6;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px #000a}
 #code .bar{display:flex;gap:8px;align-items:center}#code h2{font-size:17px;margin:0;flex:1}#code select{font:inherit;color:#fff;background:var(--steel2);border:1px solid #575c5e;border-radius:6px;min-height:40px;max-width:190px}
-.coding #views{display:none}.coding #say{left:calc(50% - 226px);max-width:calc(100% - 490px)}
+.coding #say{left:calc(50% - 226px);max-width:calc(100% - 490px)}
 #edW{flex:1;display:flex;min-height:80px;background:#101213;border-radius:6px;overflow:hidden;font:14px/21px Consolas,"BIZ UDGothic","MS Gothic",monospace}#edN{color:#8b9296;text-align:right;padding:8px 6px 8px 8px;white-space:pre;overflow:hidden;flex:none;min-width:34px;user-select:none}#ed{flex:1;font:inherit;color:#f1f1ec;background:none;border:0;padding:8px 6px;resize:none;white-space:pre;outline:none;overflow:auto;tab-size:2}#edW:focus-within{box-shadow:0 0 0 2px #7d8487}
 #codeM{font-weight:700;font-size:14px;min-height:21px}#codeM.bad{color:#ff9d8f}#codeM.good{color:#8fe0a0}#flash{background:var(--red);flex:1}#flash:hover{background:#b92a1f}
 #ser{margin:0;height:84px;overflow:auto;background:#101213;border-radius:6px;padding:6px 8px;font:13px/19px Consolas,monospace;color:#bfe7c6;white-space:pre-wrap}
@@ -63,14 +71,14 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #sol h1{font-size:18px;font-weight:900;margin:0 0 6px;display:flex;justify-content:space-between}#sol p{margin:0 0 6px;font-size:13px}#sol .gl{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
 .gauge{position:relative;height:16px;background:#d9cda4;border-radius:4px;overflow:hidden;margin-bottom:8px}.gauge .zone{position:absolute;top:0;bottom:0;background:#8fc98a}.gauge b{position:absolute;left:0;top:4px;bottom:4px;width:0;background:#5d5238;border-radius:0 3px 3px 0}.gauge b.ok{background:#14682c}.gauge b.hot{background:var(--red)}
 #sol .row{display:flex;gap:6px;margin-top:6px}#sol button{flex:auto;white-space:nowrap;font-size:13px;padding:4px 8px;min-height:38px;background:#e6d9ae;color:var(--ink)}#sol button:hover{background:#dacb99}#sol button[aria-pressed=true]{background:var(--yel)}#sol button:disabled{opacity:.45;cursor:default}.kiT{display:block;width:100%;height:120px;font:12px monospace;margin:0 0 8px}.kiR{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:14px}.paper .kiB{background:#314f6e;color:#fff;white-space:nowrap}.paper .kiB:hover{background:#26405a}
-.gs{position:relative;height:16px;margin-top:-6px;font-size:12px;font-weight:700}.gs span{position:absolute}#brd{display:flex;gap:4px;margin:0 0 6px}#memo #brd button{flex:auto;margin:0;padding:4px 6px;min-height:36px;font-size:13px;white-space:nowrap;background:#e6d9ae;color:var(--ink)}#memo #brd button[aria-pressed=true]{background:#14682c;color:#fff}
+.gs{position:relative;height:16px;margin-top:-6px;font-size:12px;font-weight:700}.gs span{position:absolute}#brd{display:flex;gap:4px;margin:0 0 6px}#menu #brd button{flex:auto;margin:0;padding:4px 6px;min-height:36px;font-size:13px;white-space:nowrap;background:#e6d9ae;color:var(--ink)}#menu #brd button[aria-pressed=true]{background:#14682c;color:#fff}
 #sol #solFeed,#sol #solAll{background:var(--red);color:#fff}#sol #solFeed{touch-action:none;user-select:none}
 .touching #solTools,.touching #solTools~.row{display:none}.soldering #memo,.soldering #memoO,.soldering #dock,.soldering #pin,.soldering #views [data-v]{display:none!important}.soldering #say{bottom:16px!important}
 .pinned #say{left:16px;transform:none}
 #pcG{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:44px;width:min(620px,calc(100% - 24px));background:#1d1f20ee;border-radius:12px;padding:10px 12px}.atpc #pcG{display:block}.atpc #memo,.atpc #memoO,.atpc #say{display:none!important}
 #pcG .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}#pcG .top b{margin-right:auto;font-size:14px}#pcG .top button{min-height:34px;padding:3px 12px;font-size:14px}#pcG .apps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#pcG .apps button{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;text-align:left;padding:9px 12px}#pcG svg{width:44px;height:44px;grid-row:1/3}#pcG .apps b{align-self:end}#pcG small{align-self:start;font-size:12.5px;font-weight:400;overflow-wrap:anywhere}#pcG button:disabled{opacity:.5;cursor:default}
 #conn{font-size:13px;color:#b9c4c8}#usb.need{background:var(--yel);color:#1d1f20}@media(max-width:760px){#pcG .apps{grid-template-columns:1fr 1fr}}
-#viewsO{position:absolute;right:16px;top:16px;background:#1d1f20e0}.coding #viewsO{display:none}#memoO{position:absolute;left:16px;top:16px;background:var(--paper);color:var(--ink);box-shadow:0 4px 12px #0006}#memoO:hover{background:#fff}
+#memoO{position:absolute;left:16px;top:16px;background:var(--paper);color:var(--ink);box-shadow:0 4px 12px #0006}#memoO:hover{background:#fff}
 #dock{position:relative}#dockT{position:absolute;left:16px;bottom:100%;min-height:32px;padding:3px 14px;font-size:13px;background:var(--steel);border-radius:8px 8px 0 0}#dockT:hover{background:#44484a}#dock.off{padding:0;border-top-width:0}#dock.off>div{display:none}
 #say{bottom:44px!important}
 [hidden]{display:none!important}#say.good button:not(.ref){background:var(--red);color:#fff;border-color:var(--red)}
@@ -81,22 +89,34 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #set h2{font-size:18px;margin:0 0 6px}#set dl+div,#set h2~h2{margin-top:14px}#set label{display:flex;justify-content:space-between;font-weight:700}#set .chk{justify-content:flex-start;align-items:center;gap:10px;min-height:40px}#set .chk input{width:20px;height:20px;accent-color:var(--yel)}#set output{color:var(--yel)}
 #set dl{margin:0;font-size:14px}#set dt{font-weight:900;color:var(--yel)}#set dd{margin:0 0 6px}#set div{display:flex;gap:8px}
 #load{position:absolute;inset:0;display:grid;place-content:center;background:#4a3d2c;font-weight:900;font-size:24px;text-align:center;padding:20px}
-@media(max-width:760px){#memo{width:auto;left:12px;right:12px;top:10px;padding:8px 10px 8px 14px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}#memo h1{font-size:17px;margin:0}#memo ol{grid-column:1}#memo li{display:none}#memo li.now{display:block}#mis{margin:0;min-height:40px}#memo ol{grid-column:1/3!important}#memo h1{display:none!important}
-#memo button{margin:0;width:auto}#mis{grid-column:1;grid-row:1}#memo .two{grid-column:2;grid-row:1;margin:0}#memo #brd{grid-column:1/3;margin:6px 0 0}#memo .two button{font-size:14px;white-space:nowrap}.paper{padding:12px}#sheet,#shop{padding:8px}#views{top:112px;right:12px;max-width:none}#views button{font-size:13px;padding:6px 10px}#say{bottom:8px;padding:8px 12px}#dock{padding:8px 12px}#parts,#acts{scrollbar-width:none;flex-wrap:nowrap;overflow-x:auto;width:100%}#parts button,#acts button{flex:none}#say{width:calc(100% - 32px)}}
+@media(max-width:760px){#memo{width:auto;left:12px;right:12px;top:10px;padding:8px 10px 8px 14px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}#memo h1{font-size:17px;margin:0}#memo ol{grid-column:1}#memo li{display:none}#memo li.now{display:block}#mis{margin:0;min-height:40px}#memo ol{grid-column:1/3!important}
+#memo button{margin:0;width:auto}#mis{grid-column:1;grid-row:1}#memo .two{grid-column:2;grid-row:1;margin:0}#memo .two button{font-size:14px;white-space:nowrap}.paper{padding:12px}#sheet,#shop{padding:8px}#say{bottom:8px;padding:8px 12px}#dock{padding:8px 12px}#parts,#acts{scrollbar-width:none;flex-wrap:nowrap;overflow-x:auto;width:100%}#parts button,#acts button{flex:none}#say{width:calc(100% - 32px)}}
 @media(min-width:480px) and (max-width:760px){#parts{flex-wrap:wrap}#parts button,#acts button{font-size:13px;padding:4px 9px;min-height:40px}#acts{flex-wrap:wrap}}
 @media(max-width:480px){#shop td{display:block;border:0;padding:3px 6px}#shop tr{display:block;border-bottom:1px solid #d9d5c8;padding:6px 0}#shop thead{display:none}#memo .two button{font-size:12px;padding:4px 7px}}
 @media(prefers-reduced-motion:reduce){*{transition:none}}
 @media(max-width:560px){#pin{left:8px;right:8px;width:auto!important;padding-left:8px;max-height:46%}#pinR{display:none}}
-@media(max-width:760px){#sol{left:8px;top:8px;width:min(230px,58%);padding:8px 10px}#sol h1{font-size:15px;margin:0}.gauge{height:12px;margin-bottom:4px}#sol .row{flex-wrap:wrap;gap:4px;margin-top:4px}#sol button{font-size:12px;min-height:34px;padding:2px 6px}.soldering #views{top:8px!important}}
+@media(max-width:760px){#sol{left:8px;top:8px;width:min(230px,58%);padding:8px 10px}#sol h1{font-size:15px;margin:0}.gauge{height:12px;margin-bottom:4px}#sol .row{flex-wrap:wrap;gap:4px;margin-top:4px}#sol button{font-size:12px;min-height:34px;padding:2px 6px}}
 @media(max-width:760px){#memoO{left:12px;top:10px}#code{width:54%;padding:10px}.coding #say{left:8px;transform:none;width:calc(46% - 28px);max-width:none;flex-wrap:wrap}}
 @media(max-width:560px){#code{width:auto;left:8px;right:8px;bottom:42px}.coding #say{display:none}}
 </style></head><body>
 <main id="stage">
 <canvas id="c" tabindex="0" aria-label="3Dの作業机。下のボタンで部品を持ち、ブレッドボードの穴をクリックして挿します"></canvas>
-<section id="memo"><h1><label for="mis">お題</label><span id="prog"></span></h1><select id="mis"></select><div id="brd" role="group" aria-label="組む基板"><button id="brdB">ブレッドボード</button><button id="brdP">ユニバーサル基板</button></div><ol id="steps"></ol><div class="two"><button id="sheetB">図面を見る</button><button id="demo">お手本</button><button id="memoX" aria-label="お題を隠す">隠す</button></div></section>
-<button id="memoO" hidden>お題を出す</button>
-<nav id="views" aria-label="視点"><button data-v="desk">机全体</button><button data-v="hand">手元</button><button data-v="board">基板アップ</button><button data-v="pc">パソコン・3Dプリンタ</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="viewsX">隠す</button></nav>
-<button id="viewsO" hidden>視点を出す</button>
+<section id="memo" aria-label="チャレンジのメモ"><h1><span id="misN"></span><span id="prog"></span></h1><button id="misB" title="チャレンジを選ぶ"></button><ol id="steps"></ol><div class="two"><button id="sheetB">図面を見る</button><button id="demo">お手本</button><button id="memoX" aria-label="メモを隠す">隠す</button></div></section>
+<button id="memoO" class="ib" hidden aria-label="チャレンジのメモを出す" title="チャレンジのメモを出す"><svg viewBox="0 0 24 24"><path d="M6 4h12v17H6zM9 2.5h6v3H9zM9 10h6M9 14h6M9 18h3"/></svg></button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="i-desk"><path d="M3 11.5L12 4l9 7.5M5.500 10v10h13V10M10 20v-6h4v6"/></g>
+<g id="i-hand"><path d="M2.500 10h19M5 10v10M19 10v10M8 10V7h8v3M12 7V4"/></g>
+<g id="i-board"><path d="M3 6h18v12H3zM3 12h18"/><path d="M7 9h.01M12 9h.01M17 9h.01M7 15h.01M12 15h.01M17 15h.01" stroke-width="2.6"/></g>
+<g id="i-pc"><path d="M4 5h16v10H4zM2 19h20"/></g>
+<g id="i-in"><path d="M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13M15.500 15.500L21 21M10.500 7.500v6M7.500 10.500h6"/></g>
+<g id="i-out"><path d="M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13M15.500 15.500L21 21M7.500 10.500h6"/></g></defs></svg>
+<div id="topR"><nav id="views" aria-label="見る場所"><button class="ib" data-v="hand" aria-label="作業マット" title="作業マット"><svg viewBox="0 0 24 24"><use href="#i-hand"/></svg></button><button class="ib" data-v="board" aria-label="基板に近づく" title="基板に近づく"><svg viewBox="0 0 24 24"><use href="#i-board"/></svg></button><button class="ib" data-v="pc" aria-label="パソコンと3Dプリンタ" title="パソコンと3Dプリンタ"><svg viewBox="0 0 24 24"><use href="#i-pc"/></svg></button><button class="ib" data-z="in" aria-label="拡大" title="拡大"><svg viewBox="0 0 24 24"><use href="#i-in"/></svg></button><button class="ib" data-z="out" aria-label="縮小" title="縮小"><svg viewBox="0 0 24 24"><use href="#i-out"/></svg></button></nav>
+<button id="roomB" class="ib" data-v="desk" aria-label="部屋全体に戻る" title="部屋全体に戻る"><svg viewBox="0 0 24 24"><use href="#i-desk"/></svg></button><button id="menuB" class="ib" aria-label="メニュー" title="メニュー" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></button></div>
+<section id="menu" hidden aria-label="メニュー">
+<div class="mode" role="group" aria-label="工作のしかた"><button id="modeF"><svg viewBox="0 0 24 24"><path d="M14 4a5 5 0 0 0-4.500 7L3 17.500 6.500 21l6.500-6.500A5 5 0 0 0 20 8l-3 3-4-4 3-3a5 5 0 0 0-2 0z"/></svg><b>自由工作</b></button><button id="modeC"><svg viewBox="0 0 24 24"><path d="M6 21V3M6 4h12l-3 4 3 4H6"/></svg><b>チャレンジ工作</b></button></div>
+<div class="vr" role="group" aria-label="見る場所"><button class="ib" data-v="desk" aria-label="部屋全体" title="部屋全体"><svg viewBox="0 0 24 24"><use href="#i-desk"/></svg></button><button class="ib" data-v="hand" aria-label="作業マット" title="作業マット"><svg viewBox="0 0 24 24"><use href="#i-hand"/></svg></button><button class="ib" data-v="board" aria-label="基板に近づく" title="基板に近づく"><svg viewBox="0 0 24 24"><use href="#i-board"/></svg></button><button class="ib" data-v="pc" aria-label="パソコンと3Dプリンタ" title="パソコンと3Dプリンタ"><svg viewBox="0 0 24 24"><use href="#i-pc"/></svg></button><button class="ib" data-z="in" aria-label="拡大" title="拡大"><svg viewBox="0 0 24 24"><use href="#i-in"/></svg></button><button class="ib" data-z="out" aria-label="縮小" title="縮小"><svg viewBox="0 0 24 24"><use href="#i-out"/></svg></button></div>
+<div id="brd" role="group" aria-label="組む基板"><button id="brdB">ブレッドボード</button><button id="brdP">ユニバーサル基板</button></div>
+<div class="ml"><button id="menuS"></button><button id="trayO">机に置く部品を選ぶ</button><button id="caseB">基板に合うケースを設計する</button><button id="madeB">印刷した部品</button><button id="shopB">現実で作る（買い物リスト）</button><button id="setB" aria-expanded="false">設定・操作</button></div></section>
 <div id="say" role="status"><div><b id="sayT"></b><span id="sayS"></span><label id="knobW" hidden>つまみ <input type="range" id="knob" min="0" max="100" value="50"></label></div><button id="act2" hidden></button><button id="drop" hidden></button></div>
 <div id="tip"></div>
 <section id="sol" aria-label="はんだ付け"><h1>はんだ付け<span id="solN"></span></h1>
@@ -120,6 +140,7 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <label class="chk"><input type="checkbox" id="s-check">間違いやつながっていない所を教える</label>
 <div class="seg" id="shs" role="group" aria-label="机の図面"><button data-s="wiring">図面：配線図</button><button data-s="schematic">図面：回路図</button></div>
 <h2>設定</h2>
+
 <label for="s-rot">視点を回す感度<output id="o-rot"></output></label><input type="range" id="s-rot" min="0.3" max="3" step="0.1">
 <label for="s-zoom">拡大・縮小の感度<output id="o-zoom"></output></label><input type="range" id="s-zoom" min="0.3" max="4" step="0.1">
 <label for="s-grab">線や部品のつかみやすさ<output id="o-grab"></output></label><input type="range" id="s-grab" min="6" max="70" step="2">
@@ -127,17 +148,23 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <label class="chk"><input type="checkbox" id="s-stop">はんだを、ちょうどいい量で自動で止める</label>
 <label class="chk"><input type="checkbox" id="s-auto">持ったとき、自動で基板に近づく</label>
 <label class="chk"><input type="checkbox" id="s-left">左手を表示する</label>
-<label class="chk"><input type="checkbox" id="s-memo">お題のメモを出す</label>
-<label class="chk"><input type="checkbox" id="s-views">視点のボタンを出す</label>
+<label class="chk"><input type="checkbox" id="s-memo">チャレンジのメモを出す</label>
+<label class="chk"><input type="checkbox" id="s-views">見る場所のアイコンを、いつも上に出す</label>
 <label class="chk"><input type="checkbox" id="s-dock">下の部品バーを出す</label>
-<h2>操作</h2><dl><dt>クリック</dt><dd>部品や道具を持つ。穴をクリックすると挿す。基板の外をクリックするとしまう</dd><dt>ドラッグ</dt><dd>視点を回す。部品を持ったままでもOK</dd><dt>Eキー ／ 右クリック</dt><dd>カーソルの先の物を持つ。押しボタンをはずすときもこれ</dd><dt>2本指スクロール・ピンチ・ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd><dt>Hキー</dt><dd>お題・視点・部品バーを、まとめて隠す・出す</dd><dt>R ／ スペース ／ Ctrl+Z</dt><dd>トランジスタの向き ／ 押しボタンを押す ／ 元に戻す</dd></dl>
+<h2>操作</h2><dl><dt>クリック</dt><dd>部品や道具を持つ。穴をクリックすると挿す。基板の外をクリックするとしまう</dd><dt>ドラッグ</dt><dd>視点を回す。部品を持ったままでもOK</dd><dt>Eキー ／ 右クリック</dt><dd>カーソルの先の物を持つ。押しボタンをはずすときもこれ</dd><dt>2本指スクロール・ピンチ・ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd><dt>Hキー</dt><dd>メモ・アイコン・部品バーを、まとめて隠す・出す</dd><dt>R ／ スペース ／ Ctrl+Z</dt><dd>トランジスタ・サーボの線の向き ／ 押しボタンを押す ／ 元に戻す</dd></dl>
 <div><button id="setD">初期値に戻す</button><button id="setX">閉じる</button></div></section>
 <div id="load">作業机を準備しています…</div>
 </main>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-label="図面"><div class="paper"><div class="bar"><h2 id="sheetT"></h2><button data-s="wiring">実体配線図</button><button data-s="schematic">回路図</button><button id="sheetP">横に出して作る</button><button id="sheetX">閉じる</button></div><div class="kiR"><button class="kiB">KiCad用に保存</button><span class="kiS" role="status"></span></div><div id="sheetD"></div><details id="sheetL"><summary>記号の見かた</summary><div></div></details></div></div>
 <div id="shop" hidden role="dialog" aria-modal="true" aria-label="現実で作る"><div class="paper"><div class="bar"><h2 id="shopT"></h2><button id="shopC">リストをコピー</button><button id="shopX">閉じる</button></div><div id="shopD"></div></div></div>
 <div id="made" hidden role="dialog" aria-modal="true" aria-label="印刷した部品"><div class="paper"><div class="bar"><h2>印刷した部品</h2><button id="madeX">閉じる</button></div><div id="madeD"></div></div></div>
-<footer id="dock"><button id="dockT" aria-expanded="true" aria-controls="parts acts"></button><div id="parts" aria-label="部品"></div><div id="acts"><button id="codeB" hidden>プログラム</button><button id="solderB">はんだ付け</button><button id="madeB" hidden>印刷した部品</button><button id="shopB">現実で作る</button><button id="undo">元に戻す</button><button id="clear">全部はずす</button><button id="ghost" aria-pressed="false">手を透かす</button><button id="lamp" aria-pressed="true">部屋の照明</button><button id="setB" aria-expanded="false">設定・操作</button></div></footer>
+<div id="tray" hidden role="dialog" aria-modal="true" aria-label="机に置く部品"><div class="paper"><div class="bar"><h2>机に置く部品</h2><button id="trayR">最初の並びに戻す</button><button id="trayX">閉じる</button></div>
+<div class="tw"><div><h3>今、机にある部品 <span id="trayN"></span></h3><div id="trayG"></div><button id="trayE"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 13h5l1.500 3h5L16 13h5v7H3zM12 3v7M8.500 7L12 10.500 15.500 7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span></span></button><p id="trayM" role="status"></p></div>
+<div><h3>机に追加する</h3><fieldset><legend>抵抗（値を自由に決める）</legend><div class="oh"><input id="ohm" inputmode="decimal" autocomplete="off" aria-label="抵抗の値" value="330"><select id="ohmU" aria-label="単位"><option value="1">Ω</option><option value="1000">kΩ</option><option value="1000000">MΩ</option></select><span id="ohmV"></span></div><p id="ohmC" role="status"></p><p id="ohmN" hidden><span></span> <button id="ohmE"></button></p><button id="ohmB" class="add"></button></fieldset>
+<fieldset><legend>コンデンサ・トランジスタ</legend><div class="oh"><select id="capS" aria-label="コンデンサの容量"></select><button id="capB" class="add">追加</button></div><div class="oh"><select id="npnS" aria-label="トランジスタの種類"></select><button id="npnB" class="add">追加</button></div></fieldset>
+<fieldset><legend>そのほかの部品</legend><div id="trayL"></div></fieldset></div></div></div></div>
+<div id="chal" hidden role="dialog" aria-modal="true" aria-label="チャレンジ工作"><div class="paper"><div class="bar"><h2>チャレンジ工作</h2><b id="chalN"></b><button id="chalX">閉じる</button></div><div id="chalD"></div></div></div>
+<footer id="dock"><button id="dockT" aria-expanded="true" aria-controls="parts acts"></button><div id="parts" aria-label="部品"></div><div id="acts"><button id="codeB" hidden>プログラム</button><button id="solderB">はんだ付け</button><button id="undo">元に戻す</button><button id="clear">全部はずす</button><button id="ghost" aria-pressed="false">手を透かす</button><button id="lamp" aria-pressed="true">部屋の照明</button></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById("load").textContent="3D部品を読み込めませんでした。通信を確認して、開き直してください。"</script>
 <script src="circuit.js"></script>
@@ -149,6 +176,6 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <script src="solder.js"></script>
 <script src="kicad.js"></script>
 <script src="pc.js"></script><script src="desktop.js"></script>
-<script src="made.js"></script>
+<script src="made.js"></script><script src="autocase.js"></script>
 <script src="app.js"></script>
 </body></html>

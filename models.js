@@ -99,10 +99,15 @@ function pcbStand(y){const g=new T.Group(),k=M('#2a2d30',.5,.3),m=STEEL();for(co
 // はんだの山。a:量 w:なじみ。なじむと富士山形、なじまないと丸い玉になる
 function blobGeo(a,w,lift){const h=Math.min(.06+.17*Math.sqrt(a)+a*.05,.42),q=w*(a<1.3?1:Math.max(0,1-(a-1.3)/.7)),e=.42+1.7*q,rb=.1*(.7+.3*Math.min(a,1))*(a>1.4?1+(a-1.4)*.45:1)*(.82+.18*w),p=[];for(let i=0;i<=14;i++){const t=i/14;p.push(new T.Vector2(i===14?0:.032+(rb-.032)*Math.pow(1-t,e),t*h+(lift||0)))}return new T.LatheGeometry(p,22)}
 // ---------- 電子部品 ----------
-const BANDS={100:['#6b3a1c','#111','#6b3a1c'],100000:["#6b3a1c","#111","#e8c51a"],330:['#e8751a','#e8751a','#6b3a1c'],1000:['#6b3a1c','#111','#c62820'],10000:['#6b3a1c','#111','#e8751a']};
+
 const LEAD=()=>TIN();
-function resBody(v){const g=new T.Group(),m=M('#d9bd8b',.5);lathe(g,[[0,-.32],[.09,-.32],[.125,-.27],[.125,-.19],[.1,-.14],[.1,.14],[.125,.19],[.125,.27],[.09,.32],[0,.32]],m,0,0,0,20);
- [-.22,-.08,.05].forEach((y,i)=>cyl(g,i?.103:.128,.05,M(BANDS[v][i],.5),0,y,0));cyl(g,.128,.05,M('#c9a13a',.35,.6),0,.22,0);return g}
+// 抵抗の胴体：両はしがふくらみ、真ん中が少し細い、つやのある1つの形。色の帯は、胴体の丸みにそって塗る
+// 4本帯は肌色、5本帯は本物（金属皮膜）と同じ水色
+const RB={};const resR=y=>{const a=Math.abs(y),s=x=>x*x*(3-2*x);if(a<=.12)return.099;if(a<=.18)return.099+.029*s((a-.12)/.06);if(a<=.235)return.128;if(a<=.325){const t=(a-.235)/.09;return.04+.088*Math.sqrt(Math.max(0,1-t*t))}return.04-.014*Math.min(1,(a-.325)/.05)};
+const resRing=(a,b,n,o)=>Array.from({length:n+1},(_,i)=>{const y=a+(b-a)*i/n;return[resR(y)+o,y]});
+const glossy=(k,c,r,m=0)=>RB[k]??(RB[k]=new T.MeshPhysicalMaterial({color:C(c),roughness:r,metalness:m,clearcoat:.7,clearcoatRoughness:.18}));
+function resBody(v){const B=Circuit.bands(v),n=B.length-1,g=new T.Group();lathe(g,[[0,-.375],...resRing(-.375,.375,60,0),[0,.375]],glossy(n>3?'b5':'b4',n>3?'#6f9fb8':'#c79a63',.4),0,0,0,28);
+ const Y=n>3?[-.207,-.09,-.01,.07,.207]:[-.207,-.075,.025,.207];B.forEach((b,i)=>{const w=i===0||i===n?.024:.022,me=b[0]==='金'||b[0]==='銀';lathe(g,resRing(Y[i]-w,Y[i]+w,5,.0018),glossy('c'+b[0],b[1],me?.32:.42,me?.75:0),0,0,0,28)});return g}
 const ledMats={};
 function ledMat(v){return ledMats[v]??(ledMats[v]=()=>new T.MeshPhysicalMaterial({color:C(Circuit.LEDS[v].hex),roughness:.12,transparent:true,opacity:.82,clearcoat:1,emissive:C(Circuit.LEDS[v].hex),emissiveIntensity:.12}))}
 function ledBody(v,burnt){const g=new T.Group(),m=burnt?M('#2b2320',.7):ledMat(v)();
@@ -114,10 +119,17 @@ const capT={};function capBody(v){const r=v>=1000?.5:v>=100?.32:.25,h=v>=1000?1.
  const m=mesh(new T.CylinderGeometry(r,r,h,32,1,true),t,0,h/2,0,g);m.rotation.y=Math.PI/2;cyl(g,r*.94,.02,M('#c9ccd0',.3,.8),0,h,0);cyl(g,r,.06,M('#1c2c57',.4),0,.03,0);for(const a of[0,Math.PI/2]){const b=box(g,r*1.3,.015,.04,M('#8b8f94',.4,.7),0,h+.012,0);b.rotation.y=a}return g}
 let zig;function ldrBody(){const g=new T.Group();zig??=tex(128,128,(x)=>{x.fillStyle='#d9b06a';x.fillRect(0,0,128,128);x.strokeStyle='#8e2f1c';x.lineWidth=9;x.beginPath();x.moveTo(18,22);for(let i=0;i<5;i++){const y=22+i*20;x.lineTo(i%2?18:110,y);x.lineTo(i%2?18:110,y+20)}x.stroke()});
  cyl(g,.26,.2,M('#e9d9b0',.4),0,.1,0);const t=mesh(new T.CircleGeometry(.24,28),tm(zig,.25),0,.203,0,g);t.rotation.x=-Math.PI/2;return g}
-let npnT;function npnBody(){const g=new T.Group(),s=new T.Shape();s.absarc(0,0,.24,-.55,Math.PI+.55);s.closePath();const e=new T.ExtrudeGeometry(s,{depth:.46,bevelEnabled:false,curveSegments:20});e.rotateX(-Math.PI/2);mesh(e,M('#1d1d20',.55),0,0,0,g);
- npnT??=label('C1815',200,130,{bg:'#1d1d20',fg:'#e6e6e6',s:52});const l=mesh(new T.PlaneGeometry(.38,.26),npnT,0,.25,.13,g);l.castShadow=false;return g}
+const npnT={};function npnBody(v=0){const g=new T.Group(),s=new T.Shape();s.absarc(0,0,.24,-.55,Math.PI+.55);s.closePath();const e=new T.ExtrudeGeometry(s,{depth:.46,bevelEnabled:false,curveSegments:20});e.rotateX(-Math.PI/2);mesh(e,M('#1d1d20',.55),0,0,0,g);
+ const t=npnT[v]??=label((Circuit.TR[v]||Circuit.TR[0]).m,200,130,{bg:'#1d1d20',fg:'#e6e6e6',s:52});const l=mesh(new T.PlaneGeometry(.38,.26),t,0,.25,.13,g);l.castShadow=false;return g}
 function potBody(){const g=new T.Group();rbox(g,.95,.62,.5,.05,M('#2458c0',.45),0,.31,0);const k=new T.Group();k.position.y=.62;cyl(k,.2,.34,M('#f1efe6',.45),0,.17,0);box(k,.05,.03,.34,M('#d8342b'),0,.345,0);g.add(k);g.userData.knob=k;return g}
 function btnBody(){const g=new T.Group();rbox(g,.62,.34,.62,.05,M('#26282b',.5),0,.17,0);box(g,.56,.03,.56,STEEL(),0,.35,0);const c=cyl(g,.18,.22,M('#e23b2e',.4),0,.45,0);g.userData.cap=c;return g}
+// サーボモータ（SG90の大きさ：22.8×11.8×27mm）。原点＝底の真ん中。羽根は上から見て左回りに角度が増える
+let svT;function servoBody(ang=90){const g=new T.Group(),b=RB.sv??=new T.MeshPhysicalMaterial({color:C('#2358c8'),roughness:.22,transparent:true,opacity:.93,clearcoat:.8}),w=M('#f4f4f0',.45);
+ rbox(g,2.28,2.25,1.18,.08,b,0,1.125,0);box(g,3.22,.24,1.18,b,0,1.72,0);for(const s of[-1,1])cyl(g,.11,.02,BLACK(),s*1.38,1.845,0);cyl(g,.58,.42,b,.55,2.44,0);cyl(g,.26,.42,b,-.08,2.44,0);
+ svT??=label('SG90',300,150,{bg:'#10244e',fg:'#fff',s:84});mesh(new T.PlaneGeometry(1.5,.75),svT,0,.95,.6,g).castShadow=false;cyl(g,.23,.2,w,.55,2.73,0);
+ const h=new T.Group();h.position.set(.55,2.86,0);h.rotation.y=(ang-90)*Math.PI/180;const s=new T.Shape();s.moveTo(-.33,.12);s.lineTo(-.17,-1.75);s.absarc(0,-1.75,.17,Math.PI,Math.PI*2);s.lineTo(.33,.12);s.absarc(0,.12,.33,0,Math.PI);
+ for(let i=0;i<5;i++){const c=new T.Path();c.absarc(0,-.62-i*.27,.045,0,Math.PI*2,true);s.holes.push(c)}const e=new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false,curveSegments:14});e.rotateX(-Math.PI/2);mesh(e,w,0,0,0,h);cyl(h,.33,.26,w,0,.13,-.12+.12);cyl(h,.1,.06,STEEL(),0,.28,0);g.add(h);g.userData.horn=h;return g}
+const SVO={dz:0},servoAt=i=>V(i?-2.3:2.7,0,5.5+SVO.dz).sub(OFF),SVC=['#7a4522','#d62a20','#ef8a1e'];// 机の上でサーボを置く場所（2個まで）
 // Nano互換ボード。原点＝左端・奥側（g列）の足。基板にピン名を印刷
 let nanoT;function nanoBody(){const g=new T.Group(),cx=7*PITCH,cz=.762,w=4.32,d=1.8;
  for(const z of[0,1.524])box(g,15*PITCH,.25,.25,BLACK(),cx,.13,z);box(g,w,.16,d,M('#15568f',.5),cx,.33,cz);
@@ -140,7 +152,12 @@ function part(c,A,B,D,E){const g=new T.Group(),mid=A.clone().add(B).multiplyScal
  else if(c.k==='led'||c.k==='ldr'||c.k==='cap'){const y=top+(c.k==='cap'?.12:c.cut?.5:1.35),b=c.k==='led'?ledBody(c.v,c.burnt):c.k==='cap'?capBody(c.v):ldrBody();b.position.set(mid.x,y,mid.z);b.rotation.y=Math.atan2(-u.z,u.x)+(c.k==='led'?Math.PI:0);g.add(b);
   for(const[Q,s]of[[A,-1],[B,1]])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.06),V(mid.x+u.x*.12*s,y-.08,mid.z+u.z*.12*s),V(mid.x+u.x*.11*s,y+.03,mid.z+u.z*.11*s)]);
   P.pts=[V(mid.x,y+.15,mid.z),V(mid.x,y+(c.k==='ldr'?.2:.6),mid.z),V(mid.x,(top+y)/2,mid.z)];P.lens=b.userData.lens;P.tip=V(mid.x,y+.45,mid.z);P.box=b}
- else if(c.k==='npn'){const y=B.y+.38,b=npnBody();b.position.set(B.x,y,B.z);if(A.x>D.x)b.rotation.y=Math.PI;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.1),V(B.x+(Q.x-B.x)*.5,y+.02,B.z)]);P.pts=[V(B.x,y+.2,B.z),V(B.x,y+.45,B.z)];P.box=b}
+ else if(c.k==='npn'){const y=B.y+.38,b=npnBody(c.v||0);b.position.set(B.x,y,B.z);if(A.x>D.x)b.rotation.y=Math.PI;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.1),V(B.x+(Q.x-B.x)*.5,y+.02,B.z)]);P.pts=[V(B.x,y+.2,B.z),V(B.x,y+.45,B.z)];P.box=b}
+ else if(c.k==='servo'){const f=A.x<D.x?1:-1,y=B.y;box(g,.77,.25,.25,BLACK(),B.x,y+.13,B.z);for(const Q of[A,B,D])cyl(g,.032,.5,TIN(),Q.x,y+.02,Q.z);P.pts=[V(B.x,y+.5,B.z),V(B.x,y+1.2,B.z)];
+  if(!c.nobody){box(g,.77,1.4,.26,M('#1c1c1f',.6),B.x,y+.96,B.z);const S=servoAt(c.i||0),b=servoBody(c.ang??90);b.position.copy(S);g.add(b);const o=[],q=CASE.on&&c.a&&CASE.sv,t=y+1.66;
+   SVC.forEach((k,j)=>{const x=B.x+(j-1)*.17*f,s=(j-1)*.13,X=Math.max(S.x-3.2,Math.min(S.x+1.4,x));const mid=q?[[q.x+s,q.y+.35,CASE.zi-.5],[q.x+s,q.y,CASE.zi-.1],[q.x+s,q.y,CASE.zo+.15]]:CASE.on?[[x,Math.max(t+.35,CASE.rim+.25),CASE.zi-.1],[x,Math.max(t+.35,CASE.rim+.25),CASE.zo+.15]]:[[x,t+.35,B.z+.45]];
+    const z1=Math.max(CASE.on?CASE.zo+.6:3.3-OFF.z,B.z+.9);o.push(tube(g,[[x,y+1.6,B.z],[x,t+.12,B.z+.08],...mid,[X+s*.3,.35-OFF.y,z1],[S.x-1.9,.2-OFF.y,S.z-.75+s],[S.x-1.7,.3-OFF.y,S.z+s],[S.x-1.1,.42-OFF.y,S.z+s]],.062,M(SVC[j],.5),64,7))});
+   b.traverse(m=>m.userData.off=1);o.forEach(m=>m.userData.off=1);P.box=b;P.horn=b.userData.horn;P.pts.push(V(S.x,S.y+1,S.z),V(S.x,S.y+2.5,S.z))}}
  else if(c.k==='mcu'){const b=nanoBody();b.position.set(A.x,A.y+.02,A.z);g.add(b);P.box=b;P.mcu=b.userData;for(let i=0;i<5;i++)P.pts.push(V(A.x+(i*3+1)*PITCH,A.y+.45,A.z+.76));}
  else if(c.k==='pot'){const y=B.y+.04,b=potBody();b.position.set(B.x,y,B.z);b.userData.knob.rotation.y=(.5-(c.p??.5))*4.6;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(y+.05)]);P.pts=[V(B.x,y+.4,B.z),V(B.x,y+.9,B.z)];P.box=b;P.knob=b.userData.knob}
  else if(c.k==='btn'){const x=(A.x+B.x)/2,z=(A.z+D.z)/2,y=A.y+.03,b=btnBody();b.position.set(x,y,z);g.add(b);for(const Q of[A,B,D,E])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(y+.12),V(x+(Q.x-x)*.9,y+.14,z+(Q.z-z)*.75)],.035);P.pts=[V(x,y+.4,z),V(x,y+.2,z)];P.box=b;P.cap=b.userData.cap}
@@ -248,4 +265,4 @@ function room(){const g=new T.Group(),k=M('#222426',.55,.35);
    x.fillStyle='#e2f1ec';x.font='22px sans-serif';x.textAlign='center';for(let i=0;i<=28;i++){x.fillText(i,(1+i)*s,h-28);for(let m=0;m<10&&i<28;m++)x.fillRect((1+i+m/10)*s,h-s,1.5,m===5?16:9)}for(let i=0;i<=20;i++)x.fillText(20-i,36,(1+i)*s+8);x.font='bold 34px sans-serif';x.fillStyle='#0e6b58';x.fillRect(22*s+3,s+3,6*s-6,s*2-6);x.fillStyle='#e2f1ec';x.fillText('CUTTING MAT A4',25*s,2*s+12)});
   rbox(g,W,.12,D,.6,M('#0b5a4a',.85),0,.07,4);plane(g,W-.8,D-.8,tm(t,.85),0,.135,4)}
  return g}
-return{V,C,M,OFF,CASE,pcb,pcbStand,blobGeo,nanoBody,PITCH,tm,tex,mesh,box,cyl,tube,rbox,plane,label,hand,skin,nailM,cloth,holes,breadboard,part,BANDS,resBody,ledBody,capBody,ldrBody,npnBody,potBody,btnBody,LOOSE,BATPOS,batteryBox,batLead,usbCable,usbTip,printer,laptop,SPOT,plier,scissors,stripper,glue,iron,probe,tester,setLcd:s=>lcd(s),room,BT}})();
+return{V,C,M,OFF,CASE,pcb,pcbStand,blobGeo,nanoBody,PITCH,tm,tex,mesh,box,cyl,tube,rbox,plane,label,hand,skin,nailM,cloth,holes,breadboard,part,resBody,ledBody,capBody,ldrBody,npnBody,servoBody,SVO,potBody,btnBody,LOOSE,BATPOS,batteryBox,batLead,usbCable,usbTip,printer,laptop,SPOT,plier,scissors,stripper,glue,iron,probe,tester,setLcd:s=>lcd(s),room,BT}})();
