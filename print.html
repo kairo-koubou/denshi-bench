@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<title>3Dプリンタ（試作品）</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--line:#c9d1d6;--ink:#20292f;--sub:#56646e;--hot:#e07800;--go:#157a4a}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}[hidden]{display:none!important}
+body{font:15px/1.55 "Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);background:#3b3a36}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 13px;min-height:36px}button:hover{background:#eef3f0}button:focus-visible{outline:3px solid #0a6ebd;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+.pan{position:fixed;background:#fffffff5;border-radius:10px;box-shadow:0 4px 18px #0005}
+#top{left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:center;pointer-events:none}#top{position:fixed}#top>*{pointer-events:auto}#top .cam{margin-left:auto;display:flex;gap:4px}#top button,#top a{background:#22303af0;color:#fff;border-color:#ffffff40;border:1px solid #ffffff40;border-radius:6px;padding:5px 12px;text-decoration:none;min-height:36px}#top button:hover,#top a:hover{background:#3b4d5a}#top button[aria-pressed=true]{background:var(--hot);color:#241300;font-weight:700}
+#box{left:14px;bottom:14px;width:370px;padding:14px 16px}#box h2{font-size:14px;color:var(--sub);margin:0;font-weight:600}#box strong{font-size:18px}#box p{margin:4px 0 8px}#steps{display:flex;gap:4px;margin:6px 0 8px}#steps i{flex:1;height:6px;border-radius:3px;background:#dfe4e8}#steps i.on{background:var(--hot)}
+.big{width:100%;background:var(--go);color:#fff;border:0;font-size:17px;font-weight:700;min-height:46px}.big:hover{background:#0f6039}.glow{animation:gl 1.2s infinite alternate}@keyframes gl{from{box-shadow:0 0 2px 0 #ff9a2e}to{box-shadow:0 0 16px 6px #ff9a2e}}@media(prefers-reduced-motion:reduce){.glow{animation:none}}
+.col{display:flex;gap:8px;margin:6px 0 12px}.col button{width:42px;height:42px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #8a959c}.col button[aria-pressed=true]{box-shadow:0 0 0 4px var(--hot)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row button[aria-pressed=true]{background:#ffe3bf;border-color:var(--hot)}
+#pb{height:12px;background:#dfe4e8;border-radius:6px;overflow:hidden;margin:6px 0}#pb i{display:block;height:100%;background:var(--hot)}#box .free{background:#e6f3ea;border-radius:8px;padding:8px 12px;font-size:13px}.free b{display:block;font-size:14px}
+#num{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:14px}
+</style></head><body><canvas id="c" tabindex="0" aria-label="3Dプリンタのある机。ドラッグで視点が回ります"></canvas>
+<header id="top"><a href="index.html#pc">作業机に戻る</a><button id="desk">パソコンを使う</button><div class="cam"><button data-c="all">全体</button><button data-c="near">ノズルの近く</button><button data-c="top">上から</button></div></header>
+<section id="box" class="pan" aria-live="polite"></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script src="circuit.js"></script><script src="models.js"></script><script src="pc.js"></script><script src="desktop.js"></script><script src="slice.js"></script><script src="made.js"></script><script src="print.js"></script></body></html>

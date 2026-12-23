@@ -22,22 +22,23 @@ const L=[
 {id:'blink',lv:5,t:'交互に点滅するライト',why:'2つのトランジスタが、コンデンサを通して交互に相手をオフにします。「マルチバイブレータ」という有名な回路です。コンデンサを替えると速さが変わります。',
  steps:[['npn',0,'h8','h9','h10'],['npn',0,'h20','h21','h22'],['wire',0,'j8','T-7'],['wire',0,'j20','T-17'],['led','red','f7','f9'],['led','green','f19','f21'],['res',330,'T+2','j7'],['res',330,'T+14','j19'],['res',10000,'T+10','j10'],['res',10000,'T+20','j22'],['cap',100,'c13','c15'],['cap',100,'c18','c20'],['wire',0,'i9','e13'],['wire',0,'e15','i22'],['wire',0,'i21','e18'],['wire',0,'e20','i10'],RED,BLK],ok:(c,x)=>x.blink>=5},
 {id:'mblink',lv:2,mcu:'blink',t:'マイコンでLEDをチカチカ',why:'digitalWriteで9番ピンの電気をオン・オフしています。delayの数字を100や1000に書きかえて、速さを変えてみよう。',
- steps:[...MB,['prog',0]],ok:(c,x)=>x.run&&x.tog>=4},
+ steps:[...MB,['usb',0],['prog',0]],ok:(c,x)=>x.run&&x.tog>=4},
 {id:'mfade',lv:3,mcu:'fade',t:'マイコンでふわっと光らせる',why:'analogWriteは、目に見えない速さで点滅させて明るさを変えます（PWM）。オンの時間が長いほど明るく見えます。',
- steps:[...MB,['prog',0]],ok:(c,x)=>x.run&&x.lev>=6},
+ steps:[...MB,['usb',0],['prog',0]],ok:(c,x)=>x.run&&x.lev>=6},
 {id:'mbtn',lv:4,mcu:'button',t:'ボタンで切りかえるライト',why:'マイコンがボタンを毎秒約50回調べて、押した瞬間だけLEDを切りかえています。線をつなぎ替えなくても、プログラムで動きを変えられます。',
- steps:[...MB,['btn',0,'f25','f27','e25','e27'],['wire',0,'i18','j25'],['wire',0,'j27','T-23'],['prog',0]],ok:(c,x)=>x.run&&x.pressed&&x.tog>=1&&has(c,'btn')},
+ steps:[...MB,['btn',0,'f25','f27','e25','e27'],['wire',0,'i18','j25'],['wire',0,'j27','T-23'],['usb',0],['prog',0]],ok:(c,x)=>x.run&&x.pressed&&x.tog>=1&&has(c,'btn')},
 {id:'mnight',lv:5,mcu:'night',t:'明るさを測る自動ライト',why:'光センサーと10kΩで電圧を分け、A0ピンで0〜1023の数字にして読んでいます。LIMITの数字で、つく暗さを変えられます。',
- steps:[...MB,['wire',0,'b19','B+16'],['wire',0,'b21','B-18'],['ldr',0,'B+3','a4'],['wire',0,'b11','b4'],['res',10000,'c4','c1'],['wire',0,'a1','B-1'],['prog',0]],ok:(c,x)=>x.run&&x.ar&&x.darkOn&&x.lightOff&&has(c,'ldr')},
+ steps:[...MB,['wire',0,'b19','B+16'],['wire',0,'b21','B-18'],['ldr',0,'B+3','a4'],['wire',0,'b11','b4'],['res',10000,'c4','c1'],['wire',0,'a1','B-1'],['usb',0],['prog',0]],ok:(c,x)=>x.run&&x.ar&&x.darkOn&&x.lightOff&&has(c,'ldr')},
 {id:'free',lv:0,t:'自由に作る',why:'',steps:[],ok:()=>false}];
 for(const m of L)m.steps=m.steps.map(([k,v,...h])=>({k,v,h}));
-function text({k,v,h}){if(k==='prog')return`${tok('u:codeB','プログラム')}を書き込む`;const p=P(k,v);
+const soft=k=>k==='prog'||k==='usb';// 基板に挿す部品ではない手順
+function text({k,v,h}){if(k==='usb')return`${tok('w:usb','USBケーブル')}を、マイコンボードの差し込み口につなぐ`;if(k==='prog')return`${tok('u:codeB','プログラム')}を書き込む`;const p=P(k,v);
  if(k==='mcu'){const s=+h[0].slice(1);return`${p}を、USBを左にして${tok(`n:U${s},L${s},U${s+14},L${s+14}`,`${s}〜${s+14}列目`)}に挿す`}
  if(k==='lead')return`${p}を${N(h[0])}に挿す`;if(k==='led')return`${p}の長い足（＋）を${N(h[0])}、短い足（−）を${N(h[1])}に挿す`;
  if(k==='cap')return`${p}の長い足（＋）を${N(h[0])}、帯のある側（−）を${N(h[1])}に挿す`;
  if(k==='btn')return`${p}を、中央のみぞをまたいで${N(h[0],h[1],h[2],h[3]).replace(/・\d+・\d+列目/,'列目')}に挿す`;
  if(k==='npn')return`${p}を、文字の面を手前にして${N(...h)}に挿す`;if(k==='pot')return`${p}を${N(...h)}に挿す`;
  return`${p}を、${N(h[0])}と${N(h[1])}に挿す`}
-function done({k,v,h},comps){if(k==='prog')return comps.some(c=>c.k==='mcu'&&c.usb&&c.code);if(k==='mcu')return comps.some(c=>c.k==='mcu'&&c.a===h[0]);const t=h.map(node);if(k==='lead')return comps.some(c=>c.k==='bat'&&node(c[v])===t[0]);
+function done({k,v,h},comps){if(k==='usb')return comps.some(c=>c.k==='mcu'&&c.usb);if(k==='prog')return comps.some(c=>c.k==='mcu'&&c.usb&&c.code);if(k==='mcu')return comps.some(c=>c.k==='mcu'&&c.a===h[0]);const t=h.map(node);if(k==='lead')return comps.some(c=>c.k==='bat'&&node(c[v])===t[0]);
  return comps.some(c=>{if(c.k!==k||((k==='res'||k==='cap')&&c.v!==v))return false;const q=pins(c).map(node),same=q.every((x,i)=>x===t[i]);return same||(['res','wire','ldr'].includes(k)&&q[0]===t[1]&&q[1]===t[0])})}
-return{L,text,done}})();
+return{L,text,done,soft}})();

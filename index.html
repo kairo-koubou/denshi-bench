@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
+.bdz{background:#eef4ee;border-radius:6px;padding:8px 12px;margin:0 0 6px;font-size:14px}
 :root{color-scheme:dark;--steel:#1d1f20;--steel2:#2d3031;--paper:#fff6d8;--ink:#2a2419;--red:#e23b2e;--yel:#ffc928}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -41,7 +42,8 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #say .ref{all:revert;all:unset;cursor:pointer;font-weight:900;text-decoration:underline;text-underline-offset:3px}#say .ref.prt{color:#ffb03a}#say .ref.loc{color:#6fd3ff}#say.good .ref.prt{color:#b83a00}#say.good .ref.loc{color:#0059b8}#say.bad .ref{color:#fff}
 #memo .two{display:flex;gap:8px;margin-top:8px}#memo .two button{margin:0;padding:6px 8px}#memo #sheetB{background:#33506b}#memo #sheetB:hover{background:#263d53}#memo.quiet #steps{display:none}
 .seg{display:flex;gap:4px;margin:4px 0 8px}.seg button{flex:1;padding:6px 4px}
-#sheet,#shop{position:fixed;inset:0;z-index:20;background:#14100bd9;padding:16px;display:grid;place-items:center}
+.mr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #d9d5c8;padding:8px 0}.mr i{width:30px;height:30px;border-radius:6px;border:1px solid #0003;flex:none}.mr div{flex:1 1 180px}.mr b,.mr small{display:block;overflow-wrap:anywhere}.mr .red{background:var(--red);color:#fff}.mr .red:hover{background:#b92a1f}#made .paper{width:min(640px,100%)}#made[hidden]{display:none}
+#sheet,#shop,#made{position:fixed;inset:0;z-index:20;background:#14100bd9;padding:16px;display:grid;place-items:center}
 .paper{color-scheme:light;background:#fff;color:#222;border-radius:4px;width:min(1100px,100%);max-height:100%;overflow:auto;padding:16px 20px;box-shadow:0 12px 40px #000a}.paper h2{margin:0;font-size:20px;flex:1 1 200px}
 .paper .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.paper button{background:#e6e3da}.paper button:hover{background:#d8d4c7}.paper button[aria-pressed=true]{background:var(--yel)}
 #sheetD svg{display:block;width:100%;height:auto;max-height:calc(100vh - 190px)}.paper details{margin-top:8px;font-size:14px}.paper summary{cursor:pointer;font-weight:900;min-height:32px}.paper details p{margin:4px 0}
@@ -65,7 +67,10 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 #sol #solFeed,#sol #solAll{background:var(--red);color:#fff}#sol #solFeed{touch-action:none;user-select:none}
 .touching #solTools,.touching #solTools~.row{display:none}.soldering #memo,.soldering #memoO,.soldering #dock,.soldering #pin,.soldering #views [data-v]{display:none!important}.soldering #say{bottom:16px!important}
 .pinned #say{left:16px;transform:none}
-#memoO{position:absolute;left:16px;top:16px;background:var(--paper);color:var(--ink);box-shadow:0 4px 12px #0006}#memoO:hover{background:#fff}
+#pcG{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:44px;width:min(620px,calc(100% - 24px));background:#1d1f20ee;border-radius:12px;padding:10px 12px}.atpc #pcG{display:block}.atpc #memo,.atpc #memoO,.atpc #say{display:none!important}
+#pcG .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}#pcG .top b{margin-right:auto;font-size:14px}#pcG .top button{min-height:34px;padding:3px 12px;font-size:14px}#pcG .apps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#pcG .apps button{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;text-align:left;padding:9px 12px}#pcG svg{width:44px;height:44px;grid-row:1/3}#pcG .apps b{align-self:end}#pcG small{align-self:start;font-size:12.5px;font-weight:400;overflow-wrap:anywhere}#pcG button:disabled{opacity:.5;cursor:default}
+#conn{font-size:13px;color:#b9c4c8}#usb.need{background:var(--yel);color:#1d1f20}@media(max-width:760px){#pcG .apps{grid-template-columns:1fr 1fr}}
+#viewsO{position:absolute;right:16px;top:16px;background:#1d1f20e0}.coding #viewsO{display:none}#memoO{position:absolute;left:16px;top:16px;background:var(--paper);color:var(--ink);box-shadow:0 4px 12px #0006}#memoO:hover{background:#fff}
 #dock{position:relative}#dockT{position:absolute;left:16px;bottom:100%;min-height:32px;padding:3px 14px;font-size:13px;background:var(--steel);border-radius:8px 8px 0 0}#dockT:hover{background:#44484a}#dock.off{padding:0;border-top-width:0}#dock.off>div{display:none}
 #say{bottom:44px!important}
 [hidden]{display:none!important}#say.good button:not(.ref){background:var(--red);color:#fff;border-color:var(--red)}
@@ -90,7 +95,8 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <canvas id="c" tabindex="0" aria-label="3Dの作業机。下のボタンで部品を持ち、ブレッドボードの穴をクリックして挿します"></canvas>
 <section id="memo"><h1><label for="mis">お題</label><span id="prog"></span></h1><select id="mis"></select><div id="brd" role="group" aria-label="組む基板"><button id="brdB">ブレッドボード</button><button id="brdP">ユニバーサル基板</button></div><ol id="steps"></ol><div class="two"><button id="sheetB">図面を見る</button><button id="demo">お手本</button><button id="memoX" aria-label="お題を隠す">隠す</button></div></section>
 <button id="memoO" hidden>お題を出す</button>
-<nav id="views" aria-label="視点"><button data-v="desk">机全体</button><button data-v="hand">手元</button><button data-v="board">基板アップ</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button></nav>
+<nav id="views" aria-label="視点"><button data-v="desk">机全体</button><button data-v="hand">手元</button><button data-v="board">基板アップ</button><button data-v="pc">パソコン・3Dプリンタ</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="viewsX">隠す</button></nav>
+<button id="viewsO" hidden>視点を出す</button>
 <div id="say" role="status"><div><b id="sayT"></b><span id="sayS"></span><label id="knobW" hidden>つまみ <input type="range" id="knob" min="0" max="100" value="50"></label></div><button id="act2" hidden></button><button id="drop" hidden></button></div>
 <div id="tip"></div>
 <section id="sol" aria-label="はんだ付け"><h1>はんだ付け<span id="solN"></span></h1>
@@ -103,7 +109,10 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <section id="pin" hidden aria-label="横に出した図面"><div id="pinR" role="separator" aria-label="図面の幅を変える" title="左右に動かして大きさを変える"></div><div class="bar"><button data-s="wiring">配線図</button><button data-s="schematic">回路図</button><button id="pinB">全画面</button><button id="pinX">しまう</button></div><div id="pinD"></div></section>
 <section id="code" hidden aria-label="プログラム"><div class="bar"><h2>プログラム</h2><select id="smp" aria-label="見本を読み込む"><option value="">見本を読み込む…</option><option value="blink">チカチカ</option><option value="fade">ふわっと光る</option><option value="button">ボタンで切りかえ</option><option value="night">自動ライト</option><option value="new">空から書く</option></select><button id="codeX">閉じる</button></div>
 <div id="edW"><div id="edN" aria-hidden="true"></div><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="プログラムの入力欄"></textarea></div>
-<div id="codeM" role="status"></div><div class="bar"><button id="flash">書き込む</button><button id="usb">USBをつなぐ</button></div><pre id="ser" aria-label="マイコンから届いた文字"></pre></section>
+<div id="conn"></div><div id="codeM" role="status"></div><div class="bar"><button id="flash">書き込む</button><button id="usb">USBケーブルを持つ</button></div><pre id="ser" aria-label="マイコンから届いた文字"></pre></section>
+<section id="pcG" aria-label="パソコンと3Dプリンタ"><div class="top"><b id="pcU"></b><button id="pcUb">USBケーブルを持つ</button><button id="pcB">基板の机に戻る</button></div><div class="apps">
+<button data-a="pc"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 8h30v22H9zM4 38h40" fill="none" stroke="#7fd0ff" stroke-width="4"/></svg><b>パソコン</b><small>デスクトップを開く</small></button>
+<button data-a="print"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 42V6h36v36zM6 16h36M19 16v7h10v-7M24 23v6M14 36h20" fill="none" stroke="#e8eaea" stroke-width="3.5"/></svg><b>3Dプリンタ</b><small></small></button></div></section>
 <section id="set" hidden aria-label="設定"><h2>説明のレベル</h2><div class="seg" id="lvs"><button data-l="0">やさしい</button><button data-l="1">ふつう</button><button data-l="2">むずかしい</button></div>
 <label class="chk"><input type="checkbox" id="s-text">手順の説明文を出す</label>
 <label class="chk"><input type="checkbox" id="s-guide">挿す穴を赤い丸で教える</label>
@@ -119,14 +128,16 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <label class="chk"><input type="checkbox" id="s-auto">持ったとき、自動で基板に近づく</label>
 <label class="chk"><input type="checkbox" id="s-left">左手を表示する</label>
 <label class="chk"><input type="checkbox" id="s-memo">お題のメモを出す</label>
+<label class="chk"><input type="checkbox" id="s-views">視点のボタンを出す</label>
 <label class="chk"><input type="checkbox" id="s-dock">下の部品バーを出す</label>
-<h2>操作</h2><dl><dt>クリック</dt><dd>部品や道具を持つ。穴をクリックすると挿す。基板の外をクリックするとしまう</dd><dt>ドラッグ</dt><dd>視点を回す。部品を持ったままでもOK</dd><dt>Eキー ／ 右クリック</dt><dd>カーソルの先の物を持つ。押しボタンをはずすときもこれ</dd><dt>2本指スクロール・ピンチ・ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd><dt>Hキー</dt><dd>お題と下の部品バーを、まとめて隠す・出す</dd><dt>R ／ スペース ／ Ctrl+Z</dt><dd>トランジスタの向き ／ 押しボタンを押す ／ 元に戻す</dd></dl>
+<h2>操作</h2><dl><dt>クリック</dt><dd>部品や道具を持つ。穴をクリックすると挿す。基板の外をクリックするとしまう</dd><dt>ドラッグ</dt><dd>視点を回す。部品を持ったままでもOK</dd><dt>Eキー ／ 右クリック</dt><dd>カーソルの先の物を持つ。押しボタンをはずすときもこれ</dd><dt>2本指スクロール・ピンチ・ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd><dt>Hキー</dt><dd>お題・視点・部品バーを、まとめて隠す・出す</dd><dt>R ／ スペース ／ Ctrl+Z</dt><dd>トランジスタの向き ／ 押しボタンを押す ／ 元に戻す</dd></dl>
 <div><button id="setD">初期値に戻す</button><button id="setX">閉じる</button></div></section>
 <div id="load">作業机を準備しています…</div>
 </main>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-label="図面"><div class="paper"><div class="bar"><h2 id="sheetT"></h2><button data-s="wiring">実体配線図</button><button data-s="schematic">回路図</button><button id="sheetP">横に出して作る</button><button id="sheetX">閉じる</button></div><div class="kiR"><button class="kiB">KiCad用に保存</button><span class="kiS" role="status"></span></div><div id="sheetD"></div><details id="sheetL"><summary>記号の見かた</summary><div></div></details></div></div>
 <div id="shop" hidden role="dialog" aria-modal="true" aria-label="現実で作る"><div class="paper"><div class="bar"><h2 id="shopT"></h2><button id="shopC">リストをコピー</button><button id="shopX">閉じる</button></div><div id="shopD"></div></div></div>
-<footer id="dock"><button id="dockT" aria-expanded="true" aria-controls="parts acts"></button><div id="parts" aria-label="部品"></div><div id="acts"><button id="codeB" hidden>プログラム</button><button id="solderB">はんだ付け</button><button id="shopB">現実で作る</button><button id="undo">元に戻す</button><button id="clear">全部はずす</button><button id="ghost" aria-pressed="false">手を透かす</button><button id="lamp" aria-pressed="true">部屋の照明</button><button id="setB" aria-expanded="false">設定・操作</button></div></footer>
+<div id="made" hidden role="dialog" aria-modal="true" aria-label="印刷した部品"><div class="paper"><div class="bar"><h2>印刷した部品</h2><button id="madeX">閉じる</button></div><div id="madeD"></div></div></div>
+<footer id="dock"><button id="dockT" aria-expanded="true" aria-controls="parts acts"></button><div id="parts" aria-label="部品"></div><div id="acts"><button id="codeB" hidden>プログラム</button><button id="solderB">はんだ付け</button><button id="madeB" hidden>印刷した部品</button><button id="shopB">現実で作る</button><button id="undo">元に戻す</button><button id="clear">全部はずす</button><button id="ghost" aria-pressed="false">手を透かす</button><button id="lamp" aria-pressed="true">部屋の照明</button><button id="setB" aria-expanded="false">設定・操作</button></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById("load").textContent="3D部品を読み込めませんでした。通信を確認して、開き直してください。"</script>
 <script src="circuit.js"></script>
@@ -137,5 +148,7 @@ button[aria-pressed=true]{background:var(--yel);color:#241c00}
 <script src="shop.js"></script>
 <script src="solder.js"></script>
 <script src="kicad.js"></script>
+<script src="pc.js"></script><script src="desktop.js"></script>
+<script src="made.js"></script>
 <script src="app.js"></script>
 </body></html>

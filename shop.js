@@ -20,10 +20,10 @@ const BASE={pcb:{n:'ユニバーサル基板（ブレッドボードと同じ配
  cell:{n:'単3アルカリ乾電池',s:'3本。家にあるものでOK',u:'パック(4本)',q:4,y:[160,160],k:'アルカリ乾電池 単3',a:'単3 アルカリ乾電池'},
  usb:{n:'USBケーブル（データ通信用）',s:'ボードの差し込み口の形（Mini-B・Micro・Type-C）に合わせる。充電専用ケーブルでは書き込めない',u:'本',q:1,y:[110,170],k:'USBケーブル miniB',a:'USBケーブル mini-B データ通信'}};
 function list(parts,pcb){const M=new Map(),add=(id,o,c=1)=>{const x=M.get(id);x?x.c+=c:M.set(id,{id,...o,c})};let lead=0,wire=0,mcu=0;
- for(const{k,v}of parts){if(k==='lead')lead=1;else if(k==='wire')wire++;else if(k!=='prog'){if(k==='mcu')mcu=1;add(k+':'+v,item(k,v))}}
+ for(const{k,v}of parts){if(k==='lead')lead=1;else if(k==='wire')wire++;else if(!Missions.soft(k)){if(k==='mcu')mcu=1;add(k+':'+v,item(k,v))}}
  pcb?add('pcb',BASE.pcb):add('board',BASE.board);if(wire)add('wire',BASE.wire,wire);if(lead){add('box',BASE.box);add('cell',BASE.cell,3)}if(mcu)add('usb',BASE.usb);
  return[...M.values()].map(x=>({...x,buy:Math.ceil(x.c/x.q),ak:AK(x.k),am:AM(x.a)}))}
-function plan(parts,own=[],pcb){const L=list(parts,pcb),mcu=parts.some(p=>p.k==='mcu'),n=parts.filter(p=>p.k!=='prog').length,need=L.filter(x=>!own.includes(x.id)),sum=i=>need.reduce((s,x)=>s+x.y[i]*x.buy,0),t=Math.round((10+n*(pcb?6:2.5))/5)*5;
+function plan(parts,own=[],pcb){const L=list(parts,pcb),mcu=parts.some(p=>p.k==='mcu'),n=parts.filter(p=>!Missions.soft(p.k)).length,need=L.filter(x=>!own.includes(x.id)),sum=i=>need.reduce((s,x)=>s+x.y[i]*x.buy,0),t=Math.round((10+n*(pcb?6:2.5))/5)*5;
  const has=k=>parts.some(p=>p.k===k),tips=['電源（電池やUSB）は、最後につなぐ。つなぐ前に、＋と−が直接つながっていないか、配線図と見比べる。','つないだ直後に、熱い・焦げくさいと感じたら、すぐに電源をはずす。','抵抗は、色の帯かテスターで値を確かめてから挿す。'];
  if(has('led'))tips.push('LEDは足の長い方が＋。必ず抵抗といっしょに使う。');if(has('cap'))tips.push('電解コンデンサは、白い帯の側が−。逆につなぐと、ふくらんだり破裂したりすることがある。');if(has('npn'))tips.push('トランジスタは型番で足の並びが違う。買ったもののデータシートで E・C・B を確かめる。');
  if(has('ldr'))tips.push('光センサーは個体差が大きい。反応が合わないときは、組み合わせる抵抗やプログラムの数字を変える。');if(mcu)tips.push('Arduino IDE（無料）をパソコンに入れ、ボードは「Arduino Nano」を選ぶ。書き込めないときは、プロセッサを「ATmega328P (Old Bootloader)」に変える。','互換ボードは、USB用のドライバー（CH340など）を入れる必要があることが多い。');

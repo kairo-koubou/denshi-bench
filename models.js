@@ -50,14 +50,25 @@ function handGeo(pose){const P=POSES[pose];
 const skin=()=>new T.MeshStandardMaterial({color:C('#cf8e6a'),roughness:.62,vertexColors:true,side:T.DoubleSide});
 const nailM=()=>new T.MeshStandardMaterial({color:C('#d9a087'),roughness:.3});
 const cloth=()=>new T.MeshStandardMaterial({color:C('#27405f'),roughness:.95,side:T.DoubleSide});
+// 作業着のそで：手首を包むそで口 → 前腕 → ひじ → 二の腕（丸く終わる）
+let slG=null;function sleeveGeo(){if(slG)return slG;const CV=new T.CatmullRomCurve3([[0,0,4.1],[0,0,8],[0,0,16],[-.2,0,23],[-1.6,.2,28.5],[-4.6,.7,34],[-8.2,1.3,40]].map(p=>V(...p))),L=CV.getLength(),N=84,Q=44,pos=[],ind=[],sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},bump=(c,w,x)=>Math.exp(-(((x-c)/w)**2));
+ const ring=(s,rx,ry,f)=>{const p=CV.getPointAt(Math.min(1,s/L)),t=CV.getTangentAt(Math.min(1,s/L)),x=V(0,1,0).cross(t).normalize(),y=t.clone().cross(x);for(let j=0;j<Q;j++){const a=j/Q*Math.PI*2,k=f?f(a):0,c=Math.cos(a),n=Math.sin(a);pos.push(p.x+x.x*c*(rx+k)+y.x*n*(ry+k),p.y+x.y*c*(rx+k)+y.y*n*(ry+k),p.z+x.z*c*(rx+k)+y.z*n*(ry+k))}};
+ let lx=0,ly=0;const capR=(z,rx,ry)=>{const o=pos.length,t=CV.getTangentAt(1);ring(L,rx,ry);for(let i=o;i<pos.length;i+=3){pos[i]+=t.x*z;pos[i+1]+=t.y*z;pos[i+2]+=t.z*z}};
+ ring(2.6,2.75,1.8);ring(1.2,3.05,2.15);ring(.15,3.3,2.45);// そで口の内側（手首にふれる）
+ for(let i=0;i<=N;i++){const s=L*i/N,cuff=1-sm(3.2,4,s),b=sm(3.2,5,s),g=s/L,sew=bump(L-2.4,.16,s)*.17;
+  const rx=(3.52+b*(.75+g*.95)+bump(5.2,1.1,s)*.22)-sew,ry=(2.72+b*(.95+g*1.25)+bump(5.2,1.1,s)*.22)-sew;lx=rx;ly=ry;
+  ring(s,rx,ry,a=>(1-sm(L-6,L-2.6,s))*(cuff*.045*Math.cos(a*22)+b*(bump(24,5,s)*.2*Math.sin(s*1.75+Math.sin(a)*1.3)*(.55-.45*Math.cos(a))+bump(8,3,s)*.13*Math.sin(s*2.1+Math.cos(a+.6)*1.6)+.05*Math.sin(s*.8+a*2))))}
+ // 二の腕の先：布のはしを縫ってとじた、平らな面
+ for(const a of[25,50,75,90]){const d=.55*(1-Math.cos(a*Math.PI/180)),z=.55*Math.sin(a*Math.PI/180);capR(z,lx-d,ly-d)}capR(.55,lx-.62,ly-.62);capR(.55,lx*.5,ly*.5);capR(.55,.01,.01);
+ const R=pos.length/3/Q;for(let i=0;i<R-1;i++)for(let j=0;j<Q;j++){const a=i*Q+j,b=i*Q+(j+1)%Q;ind.push(a,b,a+Q,b,b+Q,a+Q)}
+ slG=new T.BufferGeometry();slG.setAttribute('position',new T.Float32BufferAttribute(pos,3));slG.setIndex(ind);slG.computeVertexNormals();return slG}
 function hand(pose,mats){const P=POSES[pose],g=new T.Group();mesh(handGeo(pose),mats[0],0,0,0,g);
  const nail=(tip,dip,up,r)=>{const d=V(...tip).sub(V(...dip)).normalize(),n=up.clone().addScaledVector(d,-up.dot(d)).normalize(),s=new T.Mesh(new T.SphereGeometry(1,16,12),mats[1]);
   s.scale.set(r*.74,r*.2,r*.98);s.matrixAutoUpdate=true;const x=new T.Vector3().crossVectors(n,d.clone().negate());s.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,n,d.clone().negate()));s.position.set(...tip).addScaledVector(n,r*.92).addScaledVector(d,r*.12);g.add(s)};
  P.f.forEach((f,i)=>{const d=V(...f[2]).sub(V(...f[1]));nail(f[2],f[1],V(1,0,0).cross(d),[.64,.66,.63,.55][i])});
  {const a=V(...P.th[2]),b=V(...P.f[0][2]);nail(P.th[2],P.th[1],pose==='pinch'?a.sub(b):V(-.5,1,.3),.74)}
  // 作業着のそで
- const pr=[];for(let i=0;i<=60;i++){const z=i*1.7;pr.push(new T.Vector2(i?3.5+Math.min(z,45)*.045+Math.sin(i*1.9)*.13+(i<2?.25:0):3.35,z))}
- const sl=mesh(new T.LatheGeometry(pr,32),mats[2],0,0,8.6,g);sl.rotation.x=Math.PI/2;sl.scale.set(1.08,1,.9);
+ mesh(sleeveGeo(),mats[2],0,0,0,g);
  const tilt=new T.Group(),root=new T.Group();g.position.set(...P.pivot).negate();tilt.scale.setScalar(.76);tilt.add(g);tilt.rotation.x=pose==='rest'?0:-.45;root.add(tilt);root.userData.tilt=tilt;return root}
 
 // ---------- ブレッドボード ----------
@@ -113,7 +124,14 @@ let nanoT;function nanoBody(){const g=new T.Group(),cx=7*PITCH,cz=.762,w=4.32,d=
  nanoT??=tm(tex(1296,540,(x,W,H)=>{x.fillStyle='#15568f';x.fillRect(0,0,W,H);const px=i=>W/2+(i-7)*76.2;for(let i=0;i<15;i++)for(const[y,L,s]of[[41,Circuit.NT,1],[H-41,Circuit.NB,-1]]){x.fillStyle='#e9c659';x.beginPath();x.arc(px(i),y,24,0,7);x.fill();x.fillStyle='#777';x.fillRect(px(i)-9,y-9,18,18);x.save();x.translate(px(i),y+s*68);x.rotate(-Math.PI/2);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(L[i],0,0);x.restore()}}),.5);
  plane(g,w,d,nanoT,cx,.412,cz);const ch=box(g,.72,.1,.72,M('#1b1b1d',.5),cx+.15,.46,cz);ch.rotation.y=Math.PI/4;box(g,.95,.38,.78,STEEL(),cx-w/2+.25,.6,cz);cyl(g,.13,.1,M('#eee'),cx+1.15,.46,cz);
  const on=new T.MeshStandardMaterial({color:C('#1c5a2a'),emissive:C('#25ff50'),emissiveIntensity:0}),l=new T.MeshStandardMaterial({color:C('#6a4a12'),emissive:C('#ffb020'),emissiveIntensity:0});box(g,.14,.07,.09,on,cx+1.55,.45,cz-.3);box(g,.14,.07,.09,l,cx+1.55,.45,cz+.3);g.userData={on,l};return g}
-function usbCable(A){const g=new T.Group(),m=M('#2a2c30',.6),x=A.x+7*PITCH-2.16,y=A.y+.86,z=A.z+.762;rbox(g,1.5,.6,.95,.15,m,x-.85,y,z);tube(g,[[x-1.5,y,z],[x-2.6,y+.1,z],[-6.3,1.7,-3],[-7.6,.6,-5.4],[-14,.1,-6.3],[-34,.1,-5],[-70,.1,-9]],.17,m,80);return g}
+// USBケーブル：先の位置（差し込み口・手・机の上）から、左の机のパソコンまで
+// OFF＝基板が元の場所から動いた分（電池・机の線は動かない）。CASE＝基板が入っているケースの左のかべ
+const OFF=V(0,0,0),CASE={on:false};const wall=(k,z)=>{const h=CASE[k];return h?[[CASE.xi+.15,h.y,h.z],[CASE.xo-.15,h.y,h.z]]:[[CASE.xi+.25,CASE.rim+.2,z],[CASE.xo-.25,CASE.rim+.2,z]]};
+const usbTip=A=>A?V(A.x+7*PITCH-2.16,A.y+.86,A.z+.762):V(-6.2,.42,-5.6).sub(OFF);
+function usbCable(p,plugged){const g=new T.Group(),m=M('#2a2c30',.6),{x,y,z}=p,b=rbox(g,1.5,.6,.95,.15,m,x-.85,y,z);if(!plugged)box(g,.62,.3,.66,M('#d6d8da',.3,.95),x+.12,y,z);
+ const w=(a,b,c)=>[a-OFF.x,b-OFF.y,c-OFF.z],C=CASE.on&&plugged,X=C?CASE.xo:0;
+ tube(g,[[x-1.5,y,z],...(C?[...wall('usb',z),[X-1.1,y*.5,Math.min(z-1.6,-3.2)],[Math.min(X-1.8,-7.6),.4-OFF.y,-5.4]]:[[x-2.6,y+.05,z],...(y>1?[[Math.min(x-3.6,-6.3-OFF.x),y*.7,Math.min(z-1.2,-3-OFF.z)],w(Math.min(x-4.6+OFF.x,-7.6),.6,-5.4)]:[])]),w(-14,.1,-6.3),w(-34,.1,-4),w(-52,.1,-1.5),w(-61,.15,-.8),w(PORT.x,PORT.y,PORT.z)],.17,m,90);rbox(g,1.8,.6,1.3,.12,m,PORT.x-.7-OFF.x,PORT.y-OFF.y,PORT.z-OFF.z);
+ Object.assign(g.userData,{usb:1,label:'USBケーブル',box:b,pts:[V(x,y,z),V(x-.85,y,z),V(x-1.6,y,z)]});return g}
 function part(c,A,B,D,E){const g=new T.Group(),mid=A.clone().add(B).multiplyScalar(.5),d=B.clone().sub(A),L=Math.max(Math.hypot(d.x,d.z),.01),u=V(d.x/L,0,d.z/L),top=Math.max(A.y,B.y),P=g.userData;P.pts=[];
  if(c.k==='res'){const y=top+(c.cut?.2:.62),w=Math.min(.42,Math.max(L/2-.03,.1));const b=resBody(c.v);b.position.set(mid.x,y,mid.z);b.quaternion.setFromUnitVectors(V(0,1,0),V(u.x,0,u.z));
   if(L<.7){b.position.set(A.x,y+.35,A.z);b.quaternion.identity();leg(g,[A,V(A.x,y+.1,A.z)],.028);leg(g,[V(A.x,y+.65,A.z),V(mid.x,y+.9,mid.z),V(B.x,y+.6,B.z),B],.028)}
@@ -123,7 +141,7 @@ function part(c,A,B,D,E){const g=new T.Group(),mid=A.clone().add(B).multiplyScal
   for(const[Q,s]of[[A,-1],[B,1]])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.06),V(mid.x+u.x*.12*s,y-.08,mid.z+u.z*.12*s),V(mid.x+u.x*.11*s,y+.03,mid.z+u.z*.11*s)]);
   P.pts=[V(mid.x,y+.15,mid.z),V(mid.x,y+(c.k==='ldr'?.2:.6),mid.z),V(mid.x,(top+y)/2,mid.z)];P.lens=b.userData.lens;P.tip=V(mid.x,y+.45,mid.z);P.box=b}
  else if(c.k==='npn'){const y=B.y+.38,b=npnBody();b.position.set(B.x,y,B.z);if(A.x>D.x)b.rotation.y=Math.PI;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.1),V(B.x+(Q.x-B.x)*.5,y+.02,B.z)]);P.pts=[V(B.x,y+.2,B.z),V(B.x,y+.45,B.z)];P.box=b}
- else if(c.k==='mcu'){const b=nanoBody();b.position.set(A.x,A.y+.02,A.z);g.add(b);P.box=b;P.mcu=b.userData;for(let i=0;i<5;i++)P.pts.push(V(A.x+(i*3+1)*PITCH,A.y+.45,A.z+.76));if(c.usb)g.add(usbCable(A))}
+ else if(c.k==='mcu'){const b=nanoBody();b.position.set(A.x,A.y+.02,A.z);g.add(b);P.box=b;P.mcu=b.userData;for(let i=0;i<5;i++)P.pts.push(V(A.x+(i*3+1)*PITCH,A.y+.45,A.z+.76));}
  else if(c.k==='pot'){const y=B.y+.04,b=potBody();b.position.set(B.x,y,B.z);b.userData.knob.rotation.y=(.5-(c.p??.5))*4.6;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(y+.05)]);P.pts=[V(B.x,y+.4,B.z),V(B.x,y+.9,B.z)];P.box=b;P.knob=b.userData.knob}
  else if(c.k==='btn'){const x=(A.x+B.x)/2,z=(A.z+D.z)/2,y=A.y+.03,b=btnBody();b.position.set(x,y,z);g.add(b);for(const Q of[A,B,D,E])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(y+.12),V(x+(Q.x-x)*.9,y+.14,z+(Q.z-z)*.75)],.035);P.pts=[V(x,y+.4,z),V(x,y+.2,z)];P.box=b;P.cap=b.userData.cap}
  else if(c.k==='wire'){const h=.35+L*.28,m=M(c.v||'#2f8f3e',.45),t=tube(g,[A.clone().setY(A.y+.25),V(A.x+d.x*.12,top+.25+h*.8,A.z+d.z*.12),V(mid.x,top+.25+h,mid.z),V(B.x-d.x*.12,top+.25+h*.8,B.z-d.z*.12),B.clone().setY(B.y+.25)],.065,m,40);
@@ -133,10 +151,10 @@ const BATPOS=V(-9.6,.1,-.6);
 function batteryBox(){const g=new T.Group();rbox(g,5,1,6.3,.3,BLACK(),0,.5,0);for(let i=0;i<3;i++){const x=(i-1)*1.55,f=i%2?1:-1;const a=new T.Group();a.position.set(x,.95,0);a.rotation.x=f*Math.PI/2;cyl(a,.7,3.3,M('#d9dcdf',.35,.5),0,-.8,0);cyl(a,.702,1.5,M('#d2402f',.4,.3),0,1.6,0);cyl(a,.25,.18,STEEL(),0,2.43,0);g.add(a)}
  for(const z of[-3.05,3.05])box(g,4.9,1.5,.18,BLACK(),0,.75,z);for(const x of[-2.45,2.45])box(g,.14,1.35,6.1,BLACK(),x,.68,0);return g}
 const LOOSE={a:V(-5,.16,-2.3),b:V(-5.3,.16,1.6)};
-function batLead(red,to,loose){const z=red?-.7:.3,s=V(BATPOS.x+2.5,.55,BATPOS.z+z),g=new T.Group(),m=red?M('#d62a20',.5):M('#1c1c1e',.5);
- const e=to||LOOSE[red?'a':'b'],y=e.y+(to&&!loose?.35:0);
- const mid=to?V((s.x+e.x)/2,Math.max(red?2:1.4,e.y+(red?1.1:.6)),(s.z+e.z)/2+(red?-.8:.8)):V(-6.2,.18,(s.z+e.z)/2);
- const t=tube(g,to?[s,mid,V(e.x-.18,e.y+.8,e.z),V(e.x,y,e.z)]:[s,mid,e],.075,m,40);
+function batLead(red,to,loose){const z=red?-.7:.3,s=V(BATPOS.x+2.5,.55,BATPOS.z+z).sub(OFF),g=new T.Group(),m=red?M('#d62a20',.5):M('#1c1c1e',.5);
+ const e=to||LOOSE[red?'a':'b'].clone().sub(OFF),C=to&&!loose&&CASE.on,y=e.y+(to&&!loose?.35:0);
+ const mid=to?V((s.x+e.x)/2,Math.max(red?2:1.4,e.y+(red?1.1:.6)),(s.z+e.z)/2+(red?-.8:.8)):V(-6.2-OFF.x,.18-OFF.y,(s.z+e.z)/2);
+ const t=tube(g,C?[s,...wall(red?'a':'b',e.z*.4+z*.6).reverse(),V(e.x-.18,Math.max(e.y+.8,CASE[red?'a':'b']?0:CASE.rim*.5+e.y*.5),e.z),V(e.x,y,e.z)]:to?[s,mid,V(e.x-.18,e.y+.8,e.z),V(e.x,y,e.z)]:[s,mid,e],.075,m,40);
  if(to){cyl(g,.1,.4,m,e.x,e.y+.3,e.z);cyl(g,.03,.3,TIN(),e.x,e.y,e.z)}else{const p=cyl(g,.035,.6,TIN(),e.x+.35,e.y,e.z);p.rotation.z=Math.PI/2}
  g.userData.pts=t.geometry.parameters.path.getPoints(28);if(!to)g.userData.pts.push(V(e.x+.6,e.y,e.z));g.userData.long=true;return g}
 
@@ -159,13 +177,44 @@ let lcd;function tester(){const g=new T.Group();rbox(g,7.2,3,14,1,M('#2aa7c4',.5
 // ---------- 部屋と作業机 ----------
 const DESK=[112,62];
 function label(t,w,h,o={}){return tm(tex(w,h,(x)=>{x.fillStyle=o.bg||'#fff';x.fillRect(0,0,w,h);x.fillStyle=o.fg||'#222';x.font=`900 ${o.s||h*.6}px "Zen Maru Gothic","Segoe UI","Yu Gothic UI",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2+2)}),.6)}
+// ---- 左どなりの机：パソコンと3Dプリンタ ----
+const DESK2=-107,SPOT={printer:V(-132,0,0),laptop:V(-83,0,3)},PORT=V(-65.6,.65,-.6);
+function printer(){const BY=9,NZ=2,P=new T.Group(),dk=M('#23272a',.5,.3),al=M('#aab1b5',.4,.8),K=M('#111214',.6);
+rbox(P,38,4.6,34,1,dk,0,2.6,NZ);for(const x of[-15,15])for(const z of[-12,12])cyl(P,1.4,.6,K,x,.3,NZ+z);
+for(const s of[-1,1]){box(P,2,38,2,al,s*17.5,23.5,NZ-2.6);cyl(P,.4,35,M('#d8dcde',.25,.9),s*15.6,23,NZ-2.6)}box(P,37,2,2,al,0,43,NZ-2.6);for(const x of[-5,5])box(P,1.4,1.2,33,al,x,5.6,NZ);
+const bed=new T.Group();P.add(bed);box(bed,24,.5,24,M('#3a3f43',.5,.6),0,BY-.55,0);const plate=box(bed,23.4,.3,23.4,tm(tex(512,512,(x,w,h)=>{x.fillStyle='#2b2e31';x.fillRect(0,0,w,h);x.strokeStyle='#4a5055';for(let i=0;i<=22;i++){x.lineWidth=i%5?1:2.5;const a=14+i*22;x.strokeRect(a,14,0,484);x.strokeRect(14,a,484,0)}}),.85),0,BY-.15,0);for(const x of[-10,10])for(const z of[-10,10])cyl(bed,1.1,1,M('#e07800',.5),x,BY-1.7,z);
+const gan=new T.Group();P.add(gan);box(gan,36,2.2,1.6,al,0,4.6,NZ-2.6);for(const s of[-1,1])box(gan,3.4,5,4,dk,s*17.5,4.4,NZ-2.6);
+const head=new T.Group();gan.add(head);rbox(head,5,5.4,4.4,.5,M('#30363a',.5),0,4.7,NZ);const fan=cyl(head,1.6,.3,K,0,5,NZ+2.25);fan.rotation.x=Math.PI/2;const bl=new T.Group();bl.position.set(0,5,NZ+2.45);head.add(bl);for(let i=0;i<5;i++){const b=box(bl,.6,1.3,.08,M('#d4dade',.4),0,.7,0);const g=new T.Group();g.rotation.z=i*Math.PI*.4;g.add(b);bl.add(g)}
+box(head,1.8,.9,1.8,M('#b8652a',.4,.6),0,1.35,NZ);const hot=new T.MeshStandardMaterial({color:0xc08a3a,metalness:.8,roughness:.35,emissive:0xff3300,emissiveIntensity:0});const nz=new T.Mesh(new T.CylinderGeometry(.42,.06,.9,20),hot);nz.position.set(0,.45,NZ);head.add(nz);
+// 画面
+const lcC=document.createElement('canvas');lcC.width=360;lcC.height=220;const lcT=new T.CanvasTexture(lcC);lcT.encoding=T.sRGBEncoding;{const g=new T.Group();rbox(g,10,1,6.6,.4,dk,0,0,0);const s=new T.Mesh(new T.PlaneGeometry(8.6,5.2),new T.MeshBasicMaterial({map:lcT}));s.rotation.x=-Math.PI/2;s.position.y=.52;g.add(s);g.rotation.x=.75;g.position.set(12,4.6,NZ+19.4);P.add(g)}
+const fm=new T.MeshStandardMaterial({color:0xffffff,roughness:.45});
+const sp=new T.Group();{for(const z of[-3.2,3.2]){const r=new T.Mesh(new T.RingGeometry(2.6,9.4,48),new T.MeshStandardMaterial({color:0xdfe8ec,side:T.DoubleSide,roughness:.2,transparent:true,opacity:.28,depthWrite:false}));r.position.z=z;sp.add(r)}const c=cyl(sp,8.2,6,fm,0,0,0);c.rotation.x=Math.PI/2;for(let i=0;i<14;i++){const r=new T.Mesh(new T.TorusGeometry(8.2,.21,6,48),fm);r.position.z=-2.8+i*.43;sp.add(r)}const h=cyl(sp,2.5,6.7,K,0,0,0);h.rotation.x=Math.PI/2}
+sp.position.set(-2,53,NZ-2.6);P.add(sp);box(P,1.6,9.500,1.6,al,-2,48,NZ-6.8);const ax=cyl(P,1,11,al,-2,53,NZ-3.5);ax.rotation.x=Math.PI/2;
+ return{P,bed,gan,head,bl,hot,lcC,lcT,sp,fm,BY,NZ,al}}
+function laptop(){const g=new T.Group(),k=M('#8f989e',.35,.7);rbox(g,31,1.2,21,.6,k,0,.65,0);
+ const kb=tm(tex(620,260,(x,w,h)=>{x.fillStyle='#1d2124';x.fillRect(0,0,w,h);x.fillStyle='#343a3f';for(let j=0;j<5;j++)for(let i=0;i<14;i++)x.fillRect(10+i*43,8+j*50,38,42)}),.7);plane(g,27,10,kb,0,1.29,-3.4);box(g,8,.03,5,M('#7d868c',.4,.6),0,1.27,6);
+ const s=new T.Group();rbox(s,31,.7,20,.5,k,0,0,0);const c=document.createElement('canvas');c.width=870;c.height=540;const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;const scr=new T.Mesh(new T.PlaneGeometry(29,18),new T.MeshBasicMaterial({map:t}));scr.rotation.x=-Math.PI/2;scr.position.y=.37;s.add(scr);s.rotation.x=1.25;s.position.set(0,10.2,-13.6);g.add(s);
+ const x=c.getContext('2d'),F='"Yu Gothic UI","Hiragino Sans",sans-serif',bar=(n,b='#22303a')=>{x.fillStyle=b;x.fillRect(0,0,870,46);x.fillStyle='#fff';x.font='700 26px '+F;x.fillText(n,18,33)};let was='';
+ const show=(k,d='')=>{if(was===k+d)return;was=k+d;x.textAlign='left';
+  if(k==='home'){const q=x.createLinearGradient(0,0,0,540);q.addColorStop(0,'#2d6f9e');q.addColorStop(1,'#153a58');x.fillStyle=q;x.fillRect(0,0,870,540);[['プログラム','#1c2b33'],['3D設計','#f0a030'],['印刷準備','#157a4a']].forEach(([n,b],i)=>{const a=145+i*290;x.fillStyle=b;x.beginPath();x.moveTo(a-66,170);x.arcTo(a+80,170,a+80,330,24);x.arcTo(a+80,330,a-80,330,24);x.arcTo(a-80,330,a-80,170,24);x.arcTo(a-80,170,a+80,170,24);x.fill();x.strokeStyle=x.fillStyle='#fff';x.lineWidth=9;x.lineJoin='round';x.textAlign='center';
+    if(!i){x.font='700 74px Consolas,monospace';x.fillText('{ }',a,274)}else if(i===1){x.beginPath();x.moveTo(a,198);x.lineTo(a+48,222);x.lineTo(a+48,280);x.lineTo(a,304);x.lineTo(a-48,280);x.lineTo(a-48,222);x.closePath();x.moveTo(a-48,222);x.lineTo(a,248);x.lineTo(a+48,222);x.moveTo(a,248);x.lineTo(a,304);x.stroke()}else for(let j=0;j<4;j++){x.beginPath();x.moveTo(a-50+j*7,292-j*28);x.lineTo(a+50-j*7,292-j*28);x.stroke()}
+    x.font='700 34px '+F;x.fillText(n,a,386)});x.fillStyle='#0008';x.fillRect(0,496,870,44)}
+  else if(k==='code'||k==='write'||k==='ok'){x.fillStyle='#101213';x.fillRect(0,0,870,540);bar('プログラム','#00646b');x.font='24px Consolas,"MS Gothic",monospace';x.fillStyle='#e6ece8';d.split('\n').slice(0,13).forEach((l,i)=>x.fillText(l.slice(0,60),24,84+i*30));if(k!=='code'){x.fillStyle=k==='ok'?'#157a4a':'#b36a00';x.fillRect(0,470,870,70);x.fillStyle='#fff';x.font='700 34px '+F;x.fillText(k==='ok'?'書き込みが終わりました':'USBでマイコンへ送っています…',24,517)}}
+  else{x.fillStyle='#e8edef';x.fillRect(0,0,870,540);bar('印刷準備');x.fillStyle='#157a4a';x.fillRect(640,455,210,62);x.fillStyle='#fff';x.fillText('送信しました',662,496);x.strokeStyle='#b3bfc5';x.lineWidth=1;for(let i=0;i<=10;i++){x.beginPath();x.moveTo(90+i*46,440);x.lineTo(210+i*22,190);x.stroke();const y=190+i*25;x.beginPath();x.moveTo(210-i*12,y);x.lineTo(430+i*12,y);x.stroke()}x.fillStyle='#f0a030';x.beginPath();x.moveTo(240,310);x.lineTo(330,270);x.lineTo(430,300);x.lineTo(430,340);x.lineTo(330,390);x.lineTo(240,350);x.fill()}
+  t.needsUpdate=true};show('home');g.position.copy(SPOT.laptop);g.rotation.y=-.1;return{g,scr,show}}
+function desk2(g,wood){const k=M('#222426',.55,.35),X=DESK2;rbox(g,99,3,DESK[1],.7,M('#c79a62',.6),X,-1.52,0);plane(g,97.8,DESK[1]-1.2,wood,X,.01,0);box(g,91,11,3,k,X,-8.6,27);for(const s of[-1,1])box(g,5,70,5,k,X+s*44,-37,26);
+ box(g,62,1.6,13,M('#c79a62',.6),X+17,48,-30);for(const s of[-1,1])box(g,1.2,6,9,k,X+17+s*26,44.4,-31.5);// 棚と、色ちがいのフィラメント
+ [['#f07a1a',-6],['#2375d8',1.2],['#2fa35a',8.4],['#f2f1ec',15.6]].forEach(([c,x])=>{const o=new T.Group();for(const z of[-3,3]){const r=cyl(o,8.6,.4,M('#2b3034',.5),0,0,z);r.rotation.x=Math.PI/2}const q=cyl(o,7.4,5.6,M(c,.5),0,0,0);q.rotation.x=Math.PI/2;o.rotation.y=Math.PI/2;o.position.set(X+x,57.5,-29.5);g.add(o)});
+ rbox(g,15,9,10,.5,M('#c8a878',.95),X+36,53.3,-29.5)}
+
 function room(){const g=new T.Group(),k=M('#222426',.55,.35);
- mesh(new T.PlaneGeometry(420,260),M('#cfc9bd',.95),0,40,-37,g);
- const fl=plane(g,420,300,M('#6b5137',.9),0,-72,80);
+ mesh(new T.PlaneGeometry(760,260),M('#cfc9bd',.95),0,40,-37,g);
+ const fl=plane(g,760,300,M('#6b5137',.9),0,-72,80);
  const wood=tex(2048,1024,(x,w,h)=>{const p=['#dcb47c','#e2bd88','#d7ac72','#dfb880'];for(let i=0;i<5;i++){const y=i*h/5;x.fillStyle=p[i%4];x.fillRect(0,y,w,h/5+1);
    for(let j=0;j<64;j++){x.strokeStyle=`rgba(${120+j%3*15},${74+j%4*6},30,${.05+(j*37%10)/90})`;x.lineWidth=1+(j*13%4);x.beginPath();const b=y+(j*53%100)/100*h/5;x.moveTo(0,b);for(let q=0;q<=w;q+=128)x.lineTo(q,b+Math.sin(q/330+i*2+j*.12)*6);x.stroke()}
    x.fillStyle='#8a5e2f66';x.fillRect(0,y,w,2)}});
- rbox(g,DESK[0],3,DESK[1],.7,M('#d2a469',.6),0,-1.52,0);plane(g,DESK[0]-1.2,DESK[1]-1.2,tm(wood,.5),0,.01,0);
+ rbox(g,DESK[0],3,DESK[1],.7,M('#d2a469',.6),0,-1.52,0);plane(g,DESK[0]-1.2,DESK[1]-1.2,tm(wood,.5),0,.01,0);desk2(g,tm(wood,.5));
  box(g,104,11,3,k,0,-8.6,27);box(g,104,11,3,k,0,-22,26);for(const s of[-1,1]){box(g,5,70,5,k,s*50,-37,26);box(g,3,72,4,k,s*50,34,-32);for(const y of[-6,-11])cyl(g,.8,.6,STEEL(),s*49,y,28.7).rotation.x=Math.PI/2}
  const h=tube(g,[[-40,-15.5,29.5],[40,-15.5,29.5]],.9,k);
  const peg=tex(1536,1024,(x,w,h)=>{x.fillStyle='#b1804c';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){x.fillStyle=i%2?'#a5733f40':'#c4935a40';x.fillRect(i*7919%w,i*6101%h,3+i%5,2)}for(let i=0;i<37;i++)for(let j=0;j<24;j++){const a=22+i*41.5,b=26+j*42.3;x.fillStyle='#d0a26a';x.beginPath();x.arc(a+1,b+1.5,6.5,0,7);x.fill();x.fillStyle='#38230f';x.beginPath();x.arc(a,b,5.5,0,7);x.fill()}});
@@ -199,4 +248,4 @@ function room(){const g=new T.Group(),k=M('#222426',.55,.35);
    x.fillStyle='#e2f1ec';x.font='22px sans-serif';x.textAlign='center';for(let i=0;i<=28;i++){x.fillText(i,(1+i)*s,h-28);for(let m=0;m<10&&i<28;m++)x.fillRect((1+i+m/10)*s,h-s,1.5,m===5?16:9)}for(let i=0;i<=20;i++)x.fillText(20-i,36,(1+i)*s+8);x.font='bold 34px sans-serif';x.fillStyle='#0e6b58';x.fillRect(22*s+3,s+3,6*s-6,s*2-6);x.fillStyle='#e2f1ec';x.fillText('CUTTING MAT A4',25*s,2*s+12)});
   rbox(g,W,.12,D,.6,M('#0b5a4a',.85),0,.07,4);plane(g,W-.8,D-.8,tm(t,.85),0,.135,4)}
  return g}
-return{V,C,M,pcb,pcbStand,blobGeo,nanoBody,PITCH,tm,tex,mesh,box,cyl,tube,rbox,plane,label,hand,skin,nailM,cloth,holes,breadboard,part,BANDS,resBody,ledBody,capBody,ldrBody,npnBody,potBody,btnBody,LOOSE,BATPOS,batteryBox,batLead,plier,scissors,stripper,glue,iron,probe,tester,setLcd:s=>lcd(s),room,BT}})();
+return{V,C,M,OFF,CASE,pcb,pcbStand,blobGeo,nanoBody,PITCH,tm,tex,mesh,box,cyl,tube,rbox,plane,label,hand,skin,nailM,cloth,holes,breadboard,part,BANDS,resBody,ledBody,capBody,ldrBody,npnBody,potBody,btnBody,LOOSE,BATPOS,batteryBox,batLead,usbCable,usbTip,printer,laptop,SPOT,plier,scissors,stripper,glue,iron,probe,tester,setLcd:s=>lcd(s),room,BT}})();
