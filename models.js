@@ -84,14 +84,14 @@ function breadboard(){const g=new T.Group(),W=8.3,D=5.5,s=220;rbox(g,W,BT,D,.18,
   for(const[r,o]of[['T+',-.17],['T-',.17],['B+',-.17],['B-',.17]]){x.fillStyle=r[1]==='+'?'#d8342b':'#2558b8';x.fillRect(X(-3.75),Y(ROWZ[r]+o)-3,7.5*s,6);x.font=`bold ${.26*s}px sans-serif`;x.textAlign='center';x.textBaseline='middle';for(const e of[-3.95,3.95])x.fillText(r[1]==='+'?'+':'−',X(e),Y(ROWZ[r]))}
   x.fillStyle='#55524a';x.font=`${.15*s}px sans-serif`;for(const r of'abcdefghij')for(const e of[-3.95,3.95])x.fillText(r,X(e),Y(ROWZ[r]));
   for(let c=1;c<=30;c++)if(c===1||c%5===0)for(const z of[-1.6,1.6])x.fillText(c,X((c-15.5)*PITCH),Y(z));
-  for(const k in holes){const p=holes[k],a=X(p.x),b=Y(p.z),q=.062*s;x.fillStyle='#fff';x.fillRect(a-q-3,b-q-3,2*q+6,2*q+6);x.fillStyle='#aaa69a';x.fillRect(a-q-3,b-q-3,2*q+5,2*q+3);x.fillStyle='#1b1a18';x.fillRect(a-q,b-q,2*q,2*q);x.fillStyle='#4d4a45';x.fillRect(a-q,b+q*.45,2*q,q*.55)}});
+  for(const k in holes){if(k[0]==='E')continue;const p=holes[k],a=X(p.x),b=Y(p.z),q=.062*s;x.fillStyle='#fff';x.fillRect(a-q-3,b-q-3,2*q+6,2*q+6);x.fillStyle='#aaa69a';x.fillRect(a-q-3,b-q-3,2*q+5,2*q+3);x.fillStyle='#1b1a18';x.fillRect(a-q,b-q,2*q,2*q);x.fillStyle='#4d4a45';x.fillRect(a-q,b+q*.45,2*q,q*.55)}});
  plane(g,W-.12,D-.12,tm(t,.6),0,BT+.004,0);return g}
 
 // ---------- はんだ付け用の基板（ブレッドボードと同じ並び） ----------
 const PW=8,PD=5;
 function pcbTex(back){const s=230;return tm(tex(PW*s,PD*s,(x,w,h)=>{x.fillStyle='#17633f';x.fillRect(0,0,w,h);const f=back?-1:1,X=v=>(f*v+PW/2)*s,Y=v=>(v+PD/2)*s;
  if(back){x.strokeStyle='#2f8a5c';x.lineWidth=.13*s;x.lineCap='round';const l=(a,b)=>{x.beginPath();x.moveTo(X(a.x),Y(a.z));x.lineTo(X(b.x),Y(b.z));x.stroke()};for(let c=1;c<=30;c++){l(holes['a'+c],holes['e'+c]);l(holes['f'+c],holes['j'+c])}for(const r of['T+','T-','B+','B-'])l(holes[r+1],holes[r+25])}
- for(const k in holes){const p=holes[k];x.fillStyle=back?'#c3c7c9':'#0f4a2f';x.beginPath();x.arc(X(p.x),Y(p.z),(back?.098:.07)*s,0,7);x.fill();x.fillStyle='#10180f';x.beginPath();x.arc(X(p.x),Y(p.z),.045*s,0,7);x.fill()}
+ for(const k in holes){if(k[0]==='E')continue;const p=holes[k];x.fillStyle=back?'#c3c7c9':'#0f4a2f';x.beginPath();x.arc(X(p.x),Y(p.z),(back?.098:.07)*s,0,7);x.fill();x.fillStyle='#10180f';x.beginPath();x.arc(X(p.x),Y(p.z),.045*s,0,7);x.fill()}
  x.fillStyle='#e9f3ec';x.font=`700 ${.15*s}px sans-serif`;x.textAlign='center';x.textBaseline='middle';for(let c=1;c<=30;c++)if(c===1||c%5===0)for(const z of[-1.66,1.66])x.fillText(c,X((c-15.5)*PITCH),Y(z));for(const r of'abcdefghij')for(const e of[-3.88,3.88])x.fillText(r,X(e),Y(ROWZ[r]));
  for(const r of['T+','T-','B+','B-'])for(const e of[-3.8,3.8])x.fillText(r[1]==='+'?'+':'−',X(e),Y(ROWZ[r]))}),.5)}
 function pcb(back){const g=new T.Group();box(g,PW,.15,PD,M('#17633f',.55),0,-.075,0);plane(g,PW,PD,pcbTex(back),0,.004,0);return g}
@@ -123,24 +123,73 @@ const npnT={};function npnBody(v=0){const g=new T.Group(),s=new T.Shape();s.absa
  const t=npnT[v]??=label((Circuit.TR[v]||Circuit.TR[0]).m,200,130,{bg:'#1d1d20',fg:'#e6e6e6',s:52});const l=mesh(new T.PlaneGeometry(.38,.26),t,0,.25,.13,g);l.castShadow=false;return g}
 function potBody(){const g=new T.Group();rbox(g,.95,.62,.5,.05,M('#2458c0',.45),0,.31,0);const k=new T.Group();k.position.y=.62;cyl(k,.2,.34,M('#f1efe6',.45),0,.17,0);box(k,.05,.03,.34,M('#d8342b'),0,.345,0);g.add(k);g.userData.knob=k;return g}
 function btnBody(){const g=new T.Group();rbox(g,.62,.34,.62,.05,M('#26282b',.5),0,.17,0);box(g,.56,.03,.56,STEEL(),0,.35,0);const c=cyl(g,.18,.22,M('#e23b2e',.4),0,.45,0);g.userData.cap=c;return g}
+// 画面（0.96インチのOLED、27×27mm）。原点＝4本足の真ん中。画面は足より手前に広がる
+let olS;const OLT=()=>{if(olS)return olS;const c=document.createElement('canvas');c.width=640;c.height=320;const x=c.getContext('2d');x.fillStyle='#05070a';x.fillRect(0,0,640,320);olS={x,t:new T.CanvasTexture(c)};olS.t.encoding=T.sRGBEncoding;olS.t.minFilter=T.LinearFilter;olS.t.generateMipmaps=false;olS.t.anisotropy=8;olS.m=new T.MeshBasicMaterial({map:olS.t,toneMapped:false});return olS};
+// 画面に出ている点を描く。o＝Dev.oled、nullなら消えている
+function setOled(o){const{x,t}=OLT();x.fillStyle='#05070a';x.fillRect(0,0,640,320);if(o){x.fillStyle='#bfeaff';for(let y=0;y<o.h;y++)for(let i=0;i<o.w;i++)if(!!o.shown[y*o.w+i]!==!!o.inv)x.fillRect(i*5,y*5,5,5)}t.needsUpdate=true}
+let olT;function oledBody(){const g=new T.Group(),k=M('#12397a',.5);box(g,1.02,.25,.25,BLACK(),0,.125,0);box(g,2.7,.12,2.7,k,0,.31,1.2);
+ for(const a of[-1.12,1.12])for(const b of[.08,2.32]){cyl(g,.17,.125,M('#d9b04a',.35,.8),a,.31,b);cyl(g,.1,.13,M('#0a0c10'),a,.31,b)}
+ olT??=tm(tex(560,120,(x,w,h)=>{x.fillStyle='#12397a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 40px sans-serif';x.textAlign='center';['GND','VCC','SCL','SDA'].forEach((s,i)=>x.fillText(s,w/2+(i-1.5)*127,78))}),.5);plane(g,1.12,.24,olT,0,.373,.24);
+ for(let i=0;i<4;i++)cyl(g,.05,.1,STEEL(),(i-1.5)*PITCH,.42,0);box(g,2.66,.14,1.95,M('#08090b',.18),0,.44,1.38);const s=mesh(new T.PlaneGeometry(2.3,1.15),OLT().m,0,.513,1.24,g);s.rotation.x=-Math.PI/2;s.castShadow=s.receiveShadow=false;box(g,.9,.02,.36,M('#b98a34',.5),0,.38,2.42);return g}
+// 温度センサー MCP9700A（トランジスタと同じ形）
+let tmT;function tmpBody(){const g=npnBody(0);g.children.pop();tmT??=label('MCP9700A',260,130,{bg:'#1d1d20',fg:'#e6e6e6',s:44});mesh(new T.PlaneGeometry(.4,.2),tmT,0,.25,.13,g).castShadow=false;return g}
+// 温湿度センサー DHT11 の小さな基板。立てて挿す。原点＝3本足の真ん中
+let dhT;function dhtBody(){const g=new T.Group(),b=M('#4fa3d8',.5),h=M('#1b4a68',.8);box(g,.77,.25,.25,BLACK(),0,.125,0);box(g,1.5,2.55,.14,M('#15335c',.5),0,1.5,0);rbox(g,1.2,1.55,.52,.05,b,0,1.86,.33);
+ for(let r=0;r<4;r++)for(let c=0;c<4;c++)box(g,.17,.26,.02,h,(c-1.5)*.25,1.35+r*.34,.595);
+ dhT??=tm(tex(420,150,(x,w,H)=>{x.fillStyle='#15335c';x.fillRect(0,0,w,H);x.fillStyle='#fff';x.textAlign='center';x.font='bold 74px sans-serif';['S','＋','−'].forEach((s,i)=>x.fillText(s,w/2+(i-1)*76*1.4,120));x.font='bold 40px sans-serif';x.fillText('DHT11',w/2,40)}),.5);const p=mesh(new T.PlaneGeometry(1,.36),dhT,0,.55,.075,g);p.castShadow=false;return g}
 // サーボモータ（SG90の大きさ：22.8×11.8×27mm）。原点＝底の真ん中。羽根は上から見て左回りに角度が増える
 let svT;function servoBody(ang=90){const g=new T.Group(),b=RB.sv??=new T.MeshPhysicalMaterial({color:C('#2358c8'),roughness:.22,transparent:true,opacity:.93,clearcoat:.8}),w=M('#f4f4f0',.45);
  rbox(g,2.28,2.25,1.18,.08,b,0,1.125,0);box(g,3.22,.24,1.18,b,0,1.72,0);for(const s of[-1,1])cyl(g,.11,.02,BLACK(),s*1.38,1.845,0);cyl(g,.58,.42,b,.55,2.44,0);cyl(g,.26,.42,b,-.08,2.44,0);
  svT??=label('SG90',300,150,{bg:'#10244e',fg:'#fff',s:84});mesh(new T.PlaneGeometry(1.5,.75),svT,0,.95,.6,g).castShadow=false;cyl(g,.23,.2,w,.55,2.73,0);
  const h=new T.Group();h.position.set(.55,2.86,0);h.rotation.y=(ang-90)*Math.PI/180;const s=new T.Shape();s.moveTo(-.33,.12);s.lineTo(-.17,-1.75);s.absarc(0,-1.75,.17,Math.PI,Math.PI*2);s.lineTo(.33,.12);s.absarc(0,.12,.33,0,Math.PI);
  for(let i=0;i<5;i++){const c=new T.Path();c.absarc(0,-.62-i*.27,.045,0,Math.PI*2,true);s.holes.push(c)}const e=new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false,curveSegments:14});e.rotateX(-Math.PI/2);mesh(e,w,0,0,0,h);cyl(h,.33,.26,w,0,.13,-.12+.12);cyl(h,.1,.06,STEEL(),0,.28,0);g.add(h);g.userData.horn=h;return g}
-const SVO={dz:0},servoAt=i=>V(i?-2.3:2.7,0,5.5+SVO.dz).sub(OFF),SVC=['#7a4522','#d62a20','#ef8a1e'];// 机の上でサーボを置く場所（2個まで）
+// HEAD＝サーボに、ひとつ目ロボットの頭（このアプリのオリジナル）をかぶせるか。led＝目になるLEDの番号、ang＝今の角度
+const HEAD={on:false,shell:false,led:null,ang:90},EYEY=3.65,EYER=1.62;
+// 形は head.js（3Dプリンタで作る部品と同じ物）。原点＝サーボの軸の真下、サーボの底
+let hdM;const hdG={};function hdPart(k,m,g){const d=HeadParts.A[k],q=new T.Mesh(hdG[k]??=Made.geo(d),m);q.scale.setScalar(.1);q.rotation.x=-Math.PI/2;q.position.set(d.c[0]*.1,d.c[2]*.1-HDY,-(d.c[1]+9)*.1);q.castShadow=q.receiveShadow=true;q.raycast=()=>{};g.add(q);return q}
+function headBody(){hdM??={d:M('#343940',.5),p:M('#6b8296',.45),b:M('#1f2226',.6),v:new T.MeshStandardMaterial({color:C('#14181d'),roughness:.08,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false})};
+ const r=new T.Group(),g=new T.Group();hdPart('base',hdM.b,r);r.add(g);hdPart('body',hdM.d,g);hdPart('plates',hdM.p,g);hdPart('ear',hdM.p,g);const e=hdPart('ear',hdM.p,g);e.scale.x=-.1;e.position.x*=-1;hdPart('pane',hdM.v,g).castShadow=false;g.visible=HEAD.shell;r.userData.cap=g;return r}
+const HDY=.3,SVO={dz:0},servoAt=i=>V(i?HEAD.on?-3.7:-2.3:2.7,HEAD.on&&!i?HDY:0,5.5+SVO.dz+(HEAD.on?3.6:0)).sub(OFF),SVC=['#7a4522','#d62a20','#ef8a1e'];// 机の上でサーボを置く場所（2個まで）
 // Nano互換ボード。原点＝左端・奥側（g列）の足。基板にピン名を印刷
 let nanoT;function nanoBody(){const g=new T.Group(),cx=7*PITCH,cz=.762,w=4.32,d=1.8;
  for(const z of[0,1.524])box(g,15*PITCH,.25,.25,BLACK(),cx,.13,z);box(g,w,.16,d,M('#15568f',.5),cx,.33,cz);
  nanoT??=tm(tex(1296,540,(x,W,H)=>{x.fillStyle='#15568f';x.fillRect(0,0,W,H);const px=i=>W/2+(i-7)*76.2;for(let i=0;i<15;i++)for(const[y,L,s]of[[41,Circuit.NT,1],[H-41,Circuit.NB,-1]]){x.fillStyle='#e9c659';x.beginPath();x.arc(px(i),y,24,0,7);x.fill();x.fillStyle='#777';x.fillRect(px(i)-9,y-9,18,18);x.save();x.translate(px(i),y+s*68);x.rotate(-Math.PI/2);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(L[i],0,0);x.restore()}}),.5);
  plane(g,w,d,nanoT,cx,.412,cz);const ch=box(g,.72,.1,.72,M('#1b1b1d',.5),cx+.15,.46,cz);ch.rotation.y=Math.PI/4;box(g,.95,.38,.78,STEEL(),cx-w/2+.25,.6,cz);cyl(g,.13,.1,M('#eee'),cx+1.15,.46,cz);
  const on=new T.MeshStandardMaterial({color:C('#1c5a2a'),emissive:C('#25ff50'),emissiveIntensity:0}),l=new T.MeshStandardMaterial({color:C('#6a4a12'),emissive:C('#ffb020'),emissiveIntensity:0});box(g,.14,.07,.09,on,cx+1.55,.45,cz-.3);box(g,.14,.07,.09,l,cx+1.55,.45,cz+.3);g.userData={on,l};return g}
+// XIAO（21×17.8mm、USB Type-C。左右7本ずつ、列の間隔15.24mm）。USBを左にして挿す。原点＝左端・奥側（g列）の足
+let xiaT;function xiaoBody(){const g=new T.Group(),cx=3*PITCH,cz=.762,w=2.1,d=1.78,k=M('#1b1d21',.5);
+ for(const z of[0,1.524])box(g,7*PITCH,.25,.25,BLACK(),cx,.13,z);box(g,w,.12,d,k,cx,.31,cz);
+ xiaT??=tm(tex(1260,1068,(x,W,H)=>{x.fillStyle='#1b1d21';x.fillRect(0,0,W,H);const s=600,px=i=>W/2+(i-3)*PITCH*s;for(let i=0;i<7;i++)for(const[f,L]of[[-1,Circuit.XT],[1,Circuit.XB]]){const y=H/2+f*.762*s;x.fillStyle='#e9c659';x.beginPath();x.arc(px(i),y,56,0,7);x.fill();x.fillStyle='#777';x.fillRect(px(i)-20,y-20,40,40);x.fillStyle=/V/.test(L[i])?'#ff9a86':L[i]==='GND'?'#9ccbff':'#fff';x.font='bold 70px sans-serif';x.textAlign='center';x.fillText(L[i],px(i),y-f*92+24)}}),.5);
+ plane(g,w,d,xiaT,cx,.372,cz);rbox(g,1.02,.18,.86,.04,STEEL(),cx+.3,.46,cz);box(g,.73,.32,.9,STEEL(),cx-w/2+.3,.53,cz);box(g,.02,.14,.6,BLACK(),cx-w/2-.071,.53,cz);
+ const on=new T.MeshStandardMaterial({color:C('#1c5a2a'),emissive:C('#25ff50'),emissiveIntensity:0}),l=new T.MeshStandardMaterial({color:C('#6a4a12'),emissive:C('#ffb020'),emissiveIntensity:0});box(g,.1,.06,.07,on,cx-.32,.4,cz-.5);box(g,.1,.06,.07,l,cx-.32,.4,cz+.5);g.userData={on,l};return g}
+// ESP32（DevKitC形・38ピン、55×28mm、列の間隔25.4mm）。USBを右にして置く。原点＝基板の底の真ん中。ピンの足は下に出る
+let espT,modT;function espBody(){const g=new T.Group(),w=5.5,d=2.8,k=M('#17191d',.5),gold=M('#d9b04a',.35,.8);box(g,w,.16,d,k,0,.08,0);
+ espT??=tm(tex(1650,840,(x,W,H)=>{x.fillStyle='#17191d';x.fillRect(0,0,W,H);const s=300;Circuit.EP.forEach((n,i)=>{const X=W/2+(i%19-9)*76.2,f=i<19?1:-1,Y=H/2+f*1.27*s;x.fillStyle='#e9c659';x.beginPath();x.arc(X,Y,27,0,7);x.fill();x.fillStyle='#5a5a5a';x.fillRect(X-10,Y-10,20,20);x.save();x.translate(X,Y-f*36);x.rotate(-Math.PI/2);x.fillStyle=/^(3V3|5V)$/.test(n)?'#ff9a86':n==='GND'?'#9ccbff':'#fff';x.font='bold 44px sans-serif';x.textAlign=f>0?'left':'right';x.textBaseline='middle';x.fillText(n,0,2);x.restore()})}),.5);
+ plane(g,w,d,espT,0,.163,0);
+ // 無線モジュール（左）：銀色のふたと、アンテナ
+ modT??=tm(tex(720,480,(x,W,H)=>{x.fillStyle='#c4c8cc';x.fillRect(0,0,W,H);x.fillStyle='#4b4f54';x.font='bold 74px sans-serif';x.textAlign='center';x.fillText('ESP32',W/2,H*.44);x.font='46px sans-serif';x.fillText('WROOM-32',W/2,H*.62)}),.38);
+ box(g,2.5,.08,1.5,M('#101114',.6),-1.46,.2,0);box(g,1.72,.22,1.32,STEEL(),-1.1,.34,0);plane(g,1.66,1.26,modT,-1.1,.453,0);
+ for(let i=0;i<5;i++)box(g,.05,.012,.8,gold,-2.6+i*.13,.247,i%2?.1:-.1);for(let i=0;i<4;i++)box(g,.13,.012,.05,gold,-2.535+i*.13,.247,i%2?-.3:.3);
+ box(g,.55,.13,.55,M('#1b1b1d',.5),.55,.23,0);box(g,.34,.14,.5,M('#1b1b1d',.5),1.2,.23,-.3);
+ for(const z of[-.52,.52]){box(g,.36,.14,.36,STEEL(),1.85,.23,z);cyl(g,.09,.08,BLACK(),1.85,.33,z)}
+ box(g,.62,.28,.8,STEEL(),2.5,.3,0);box(g,.02,.13,.55,BLACK(),2.812,.3,0);
+ const on=new T.MeshStandardMaterial({color:C('#5a1c1c'),emissive:C('#ff2a18'),emissiveIntensity:0}),l=new T.MeshStandardMaterial();box(g,.15,.07,.1,on,1.2,.19,.42);
+ for(const z of[-1.27,1.27])box(g,19*PITCH,.25,.25,BLACK(),0,-.125,z);const q=new T.InstancedMesh(new T.BoxGeometry(.064,.62,.064),gold,38);for(let i=0;i<38;i++)q.setMatrixAt(i,new T.Matrix4().makeTranslation((i%19-9)*PITCH,-.55,i<19?1.27:-1.27));q.castShadow=true;g.add(q);g.userData={on,l};return g}
+// ESP32を置く台（両はしで支えて、下からジャンパー線をつなげるようにする）
+const ESPY=1.95;function espStand(){const g=new T.Group(),m=M('#eceae2',.6);rbox(g,5.3,.14,1.9,.06,m,0,.07,0);for(const x of[-2.5,2.5])box(g,.28,ESPY-.1,1.9,m,x,ESPY/2,0);return g}
+// 台の場所（ブレッドボードの奥）。m＝大きいケースをよける分。基板が動いても、机の上の同じ所に見える
+const ESPC=V(0,0,0);function espMove(m=0){ESPC.set(.127,0,-4.95-m).sub(OFF);for(let i=0;i<38;i++){const k='E'+(i+1);(holes[k]??=V(0,0,0)).set(ESPC.x+(i%19-9)*PITCH,ESPC.y+ESPY+.17,ESPC.z+(i<19?1.27:-1.27))}return ESPC}
+const espTip=()=>V(ESPC.x+2.75,ESPC.y+ESPY+.3,ESPC.z);
+// ジャンパー線のメス側：ピンの下から差し込み、台の下を通って手前へ出る
+function espLead(g,Q,m,off){const y=Q.y-.17-.28,b=Q.z<ESPC.z;box(g,.25,1.2,.25,BLACK(),Q.x,y-.6,Q.z);const r=mesh(new T.TorusGeometry(.115,.028,8,22),m,Q.x,Q.y+.01,Q.z,g);r.rotation.x=Math.PI/2;const f=ESPC.y,x=Q.x+(b?.127:0),L=[V(Q.x,y-1.15,Q.z),V(Q.x,f+.3,Q.z+.12)];if(b)L.push(V(x,f+.24,Q.z+.6),V(x,f+.24,ESPC.z+1.1));L.push(V(x,f+.3,ESPC.z+1.62));return L}
 // USBケーブル：先の位置（差し込み口・手・机の上）から、左の机のパソコンまで
 // OFF＝基板が元の場所から動いた分（電池・机の線は動かない）。CASE＝基板が入っているケースの左のかべ
 const OFF=V(0,0,0),CASE={on:false};const wall=(k,z)=>{const h=CASE[k];return h?[[CASE.xi+.15,h.y,h.z],[CASE.xo-.15,h.y,h.z]]:[[CASE.xi+.25,CASE.rim+.2,z],[CASE.xo-.25,CASE.rim+.2,z]]};
-const usbTip=A=>A?V(A.x+7*PITCH-2.16,A.y+.86,A.z+.762):V(-6.2,.42,-5.6).sub(OFF);
-function usbCable(p,plugged){const g=new T.Group(),m=M('#2a2c30',.6),{x,y,z}=p,b=rbox(g,1.5,.6,.95,.15,m,x-.85,y,z);if(!plugged)box(g,.62,.3,.66,M('#d6d8da',.3,.95),x+.12,y,z);
+const usbTip=(A,x)=>A&&x?V(A.x+3*PITCH-1.12,A.y+.55,A.z+.762):A?V(A.x+7*PITCH-2.16,A.y+.86,A.z+.762):V(-6.2,.42,-5.6).sub(OFF);
+function usbCable(p,plugged,esp){if(esp){const g=new T.Group(),m=M('#2a2c30',.6),{x,y,z}=p,b=rbox(g,1.5,.6,.95,.15,m,x+.85,y,z),w=(a,b,c)=>[a-OFF.x,b-OFF.y,c-OFF.z],Z=z+OFF.z;if(!plugged)box(g,.62,.3,.66,M('#d6d8da',.3,.95),x-.12,y,z);
+  tube(g,[[x+1.5,y,z],[x+2.2,y-.1,z-.2],w(x+2.5+OFF.x,(y+OFF.y)*.45,Z-1.5),w(x+1.2+OFF.x,.2,Z-2.5),w(-2.5,.1,Z-2.5),w(-8,.1,-6.9),w(-14,.1,-6.3),w(-34,.1,-4),w(-52,.1,-1.5),w(-61,.15,-.8),w(PORT.x,PORT.y,PORT.z)],.17,m,110);rbox(g,1.8,.6,1.3,.12,m,PORT.x-.7-OFF.x,PORT.y-OFF.y,PORT.z-OFF.z);
+  Object.assign(g.userData,{usb:1,label:'USBケーブル',box:b,pts:[V(x,y,z),V(x+.85,y,z),V(x+1.6,y,z)]});return g}
+ const g=new T.Group(),m=M('#2a2c30',.6),{x,y,z}=p,b=rbox(g,1.5,.6,.95,.15,m,x-.85,y,z);if(!plugged)box(g,.62,.3,.66,M('#d6d8da',.3,.95),x+.12,y,z);
  const w=(a,b,c)=>[a-OFF.x,b-OFF.y,c-OFF.z],C=CASE.on&&plugged,X=C?CASE.xo:0;
  tube(g,[[x-1.5,y,z],...(C?[...wall('usb',z),[X-1.1,y*.5,Math.min(z-1.6,-3.2)],[Math.min(X-1.8,-7.6),.4-OFF.y,-5.4]]:[[x-2.6,y+.05,z],...(y>1?[[Math.min(x-3.6,-6.3-OFF.x),y*.7,Math.min(z-1.2,-3-OFF.z)],w(Math.min(x-4.6+OFF.x,-7.6),.6,-5.4)]:[])]),w(-14,.1,-6.3),w(-34,.1,-4),w(-52,.1,-1.5),w(-61,.15,-.8),w(PORT.x,PORT.y,PORT.z)],.17,m,90);rbox(g,1.8,.6,1.3,.12,m,PORT.x-.7-OFF.x,PORT.y-OFF.y,PORT.z-OFF.z);
  Object.assign(g.userData,{usb:1,label:'USBケーブル',box:b,pts:[V(x,y,z),V(x-.85,y,z),V(x-1.6,y,z)]});return g}
@@ -149,18 +198,30 @@ function part(c,A,B,D,E){const g=new T.Group(),mid=A.clone().add(B).multiplyScal
   if(L<.7){b.position.set(A.x,y+.35,A.z);b.quaternion.identity();leg(g,[A,V(A.x,y+.1,A.z)],.028);leg(g,[V(A.x,y+.65,A.z),V(mid.x,y+.9,mid.z),V(B.x,y+.6,B.z),B],.028)}
   else for(const[Q,s]of[[A,-1],[B,1]]){const e=V(mid.x+u.x*w*s*.72,y,mid.z+u.z*w*s*.72);leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.08),Q.clone().setY(y).lerp(e,.12),e],.028)}
   g.add(b);P.pts=[0,.25,.5,.75,1].map(t=>A.clone().lerp(B,t).setY(y));P.box=b}
+ // 目のLED：足に線を付けてのばし、サーボの羽根の先に付ける。羽根といっしょに回る（P.eye）
+ else if(c.k==='led'&&HEAD.on&&HEAD.led===c.id&&c.a&&c.b){const X=servoAt(0).add(V(.55,0,0)),p=new T.Group(),b=ledBody(c.v,c.burnt);p.position.copy(X);p.rotation.y=(HEAD.ang-90)*Math.PI/180;g.add(p);b.rotation.x=Math.PI/2;b.position.set(0,EYEY,EYER);p.add(b);hdPart('eye',M('#2b2f35',.5),p);
+  const rd=M('#d62a20',.5),bk=M('#26272a',.5);let ps=null;[[A,rd,1],[B,bk,-1]].forEach(([Q,m,s])=>{cyl(g,.095,.5,m,Q.x,Q.y+.3,Q.z);cyl(g,.03,.3,TIN(),Q.x,Q.y,Q.z);const w=s*.09,t=tube(g,[V(Q.x,Q.y+.25,Q.z),V(Q.x,Q.y+1.1,Q.z+.1),V((Q.x+X.x)/2+w,X.y+1,X.z-5.9),V(X.x+.25+w,X.y+.42,X.z-4.6),V(X.x+.25+w,X.y+.42,X.z-3.3),V(X.x+w,X.y+2.6,X.z-2.2),V(X.x+w,X.y+EYEY,X.z-.5),V(X.x+w,X.y+EYEY,X.z)],.06,m,48);if(!ps)ps=t;tube(p,[V(w,EYEY,0),V(w,EYEY+.05,.7),V(w,EYEY,EYER+.02)],.06,m,12)});
+  g.traverse(m=>m.userData.off=1);P.pts=ps.geometry.parameters.path.getPoints(24);P.long=true;P.lens=b.userData.lens;P.eye=p;P.tip=X.clone();P.tipAt=()=>P.tip.set(0,EYEY,EYER+.55).applyAxisAngle(V(0,1,0),p.rotation.y).add(p.position);P.tipAt();P.box=b}
  else if(c.k==='led'||c.k==='ldr'||c.k==='cap'){const y=top+(c.k==='cap'?.12:c.cut?.5:1.35),b=c.k==='led'?ledBody(c.v,c.burnt):c.k==='cap'?capBody(c.v):ldrBody();b.position.set(mid.x,y,mid.z);b.rotation.y=Math.atan2(-u.z,u.x)+(c.k==='led'?Math.PI:0);g.add(b);
   for(const[Q,s]of[[A,-1],[B,1]])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.06),V(mid.x+u.x*.12*s,y-.08,mid.z+u.z*.12*s),V(mid.x+u.x*.11*s,y+.03,mid.z+u.z*.11*s)]);
   P.pts=[V(mid.x,y+.15,mid.z),V(mid.x,y+(c.k==='ldr'?.2:.6),mid.z),V(mid.x,(top+y)/2,mid.z)];P.lens=b.userData.lens;P.tip=V(mid.x,y+.45,mid.z);P.box=b}
  else if(c.k==='npn'){const y=B.y+.38,b=npnBody(c.v||0);b.position.set(B.x,y,B.z);if(A.x>D.x)b.rotation.y=Math.PI;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.1),V(B.x+(Q.x-B.x)*.5,y+.02,B.z)]);P.pts=[V(B.x,y+.2,B.z),V(B.x,y+.45,B.z)];P.box=b}
+ else if(c.k==='oled'){const x=(A.x+E.x)/2,b=oledBody();b.position.set(x,A.y,A.z);g.add(b);for(const Q of[A,B,D,E])cyl(g,.032,.4,TIN(),Q.x,Q.y-.05,Q.z);P.pts=[V(x,A.y+.5,A.z),V(x-.8,A.y+.5,A.z+1.3),V(x+.8,A.y+.5,A.z+1.3),V(x,A.y+.5,A.z+1.3)];P.box=b}
+ else if(c.k==='tmp'){const y=B.y+.38,b=tmpBody();b.position.set(B.x,y,B.z);if(A.x>D.x)b.rotation.y=Math.PI;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(Q.y+.1),V(B.x+(Q.x-B.x)*.5,y+.02,B.z)]);P.pts=[V(B.x,y+.2,B.z),V(B.x,y+.45,B.z)];P.box=b}
+ else if(c.k==='dht'){const b=dhtBody();b.position.copy(B);if(A.x>D.x)b.rotation.y=Math.PI;g.add(b);for(const Q of[A,B,D])cyl(g,.032,.4,TIN(),Q.x,Q.y-.05,Q.z);P.pts=[V(B.x,B.y+.6,B.z),V(B.x,B.y+1.5,B.z),V(B.x,B.y+2.4,B.z)];P.box=b}
  else if(c.k==='servo'){const f=A.x<D.x?1:-1,y=B.y;box(g,.77,.25,.25,BLACK(),B.x,y+.13,B.z);for(const Q of[A,B,D])cyl(g,.032,.5,TIN(),Q.x,y+.02,Q.z);P.pts=[V(B.x,y+.5,B.z),V(B.x,y+1.2,B.z)];
-  if(!c.nobody){box(g,.77,1.4,.26,M('#1c1c1f',.6),B.x,y+.96,B.z);const S=servoAt(c.i||0),b=servoBody(c.ang??90);b.position.copy(S);g.add(b);const o=[],q=CASE.on&&c.a&&CASE.sv,t=y+1.66;
+  if(!c.nobody){box(g,.77,1.4,.26,M('#1c1c1f',.6),B.x,y+.96,B.z);const S=servoAt(c.i||0),b=servoBody(c.ang??90);b.position.copy(S);g.add(b);if(HEAD.on&&!c.i&&c.a){const h=headBody();h.position.x=.55;b.add(h);P.cap=h.userData.cap}const o=[],q=CASE.on&&c.a&&CASE.sv,t=y+1.66;
    SVC.forEach((k,j)=>{const x=B.x+(j-1)*.17*f,s=(j-1)*.13,X=Math.max(S.x-3.2,Math.min(S.x+1.4,x));const mid=q?[[q.x+s,q.y+.35,CASE.zi-.5],[q.x+s,q.y,CASE.zi-.1],[q.x+s,q.y,CASE.zo+.15]]:CASE.on?[[x,Math.max(t+.35,CASE.rim+.25),CASE.zi-.1],[x,Math.max(t+.35,CASE.rim+.25),CASE.zo+.15]]:[[x,t+.35,B.z+.45]];
-    const z1=Math.max(CASE.on?CASE.zo+.6:3.3-OFF.z,B.z+.9);o.push(tube(g,[[x,y+1.6,B.z],[x,t+.12,B.z+.08],...mid,[X+s*.3,.35-OFF.y,z1],[S.x-1.9,.2-OFF.y,S.z-.75+s],[S.x-1.7,.3-OFF.y,S.z+s],[S.x-1.1,.42-OFF.y,S.z+s]],.062,M(SVC[j],.5),64,7))});
+    const z1=Math.max(CASE.on?CASE.zo+.6:3.3-OFF.z,B.z+.9);o.push(tube(g,[[x,y+1.6,B.z],[x,t+.12,B.z+.08],...mid,...(HEAD.on&&!c.i&&c.a?[[S.x+.3+s*.5,.75-OFF.y,S.z-4.6],[S.x+.3+s*.5,.75-OFF.y,S.z-3.3],[S.x-1.3,.6-OFF.y,S.z-1.5+s]]:[[X+s*.3,.35-OFF.y,z1],[S.x-1.9,.2-OFF.y,S.z-.75+s]]),[S.x-1.7,.3+S.y,S.z+s],[S.x-1.1,.42+S.y,S.z+s]],.062,M(SVC[j],.5),64,7))});
    b.traverse(m=>m.userData.off=1);o.forEach(m=>m.userData.off=1);P.box=b;P.horn=b.userData.horn;P.pts.push(V(S.x,S.y+1,S.z),V(S.x,S.y+2.5,S.z))}}
+ else if(c.k==='mcu'&&c.v==='esp32'){const b=espBody(),o=V(A.x+9*PITCH,A.y-.17,A.z-1.27);b.position.copy(o);g.add(b);if(!c.bare){const s=espStand();s.position.set(o.x,o.y-ESPY,o.z);g.add(s)}g.traverse(m=>m.userData.off=1);P.box=b;P.mcu=b.userData;for(let i=0;i<5;i++)P.pts.push(V(o.x-2+i,o.y+.4,o.z))}
+ else if(c.k==='mcu'&&c.v==='xiao'){const b=xiaoBody();b.position.set(A.x,A.y+.02,A.z);g.add(b);P.box=b;P.mcu=b.userData;for(let i=0;i<4;i++)P.pts.push(V(A.x+i*2*PITCH,A.y+.45,A.z+.76))}
  else if(c.k==='mcu'){const b=nanoBody();b.position.set(A.x,A.y+.02,A.z);g.add(b);P.box=b;P.mcu=b.userData;for(let i=0;i<5;i++)P.pts.push(V(A.x+(i*3+1)*PITCH,A.y+.45,A.z+.76));}
  else if(c.k==='pot'){const y=B.y+.04,b=potBody();b.position.set(B.x,y,B.z);b.userData.knob.rotation.y=(.5-(c.p??.5))*4.6;g.add(b);for(const Q of[A,B,D])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(y+.05)]);P.pts=[V(B.x,y+.4,B.z),V(B.x,y+.9,B.z)];P.box=b;P.knob=b.userData.knob}
  else if(c.k==='btn'){const x=(A.x+B.x)/2,z=(A.z+D.z)/2,y=A.y+.03,b=btnBody();b.position.set(x,y,z);g.add(b);for(const Q of[A,B,D,E])leg(g,[Q.clone().setY(Q.y-.2),Q.clone().setY(y+.12),V(x+(Q.x-x)*.9,y+.14,z+(Q.z-z)*.75)],.035);P.pts=[V(x,y+.4,z),V(x,y+.2,z)];P.box=b;P.cap=b.userData.cap}
+ else if(c.k==='wire'&&(String(c.a)[0]==='E'||String(c.b)[0]==='E')){const m=M(c.v||'#2f8f3e',.45),end=(Q,h,s)=>{if(String(h)[0]==='E')return espLead(g,Q,m,s);cyl(g,.095,.5,m,Q.x,Q.y+.3,Q.z);cyl(g,.03,.3,TIN(),Q.x,Q.y,Q.z);const o=s?A:B,f=V(o.x-Q.x,0,o.z-Q.z);f.multiplyScalar(Math.min(.35,.4/Math.max(f.length(),.01)));return[V(Q.x,Q.y+.25,Q.z),V(Q.x+f.x,Q.y+1.05,Q.z+f.z)]};
+  const a=end(A,c.a,0),b=end(B,c.b,1),s=a[a.length-1],e=b[b.length-1],r=CASE.on&&CASE.es?[V(CASE.es.x,CASE.es.y,CASE.zb-.2),V(CASE.es.x,CASE.es.y,-2.7)]:CASE.on?[V((s.x+e.x)/2,CASE.rim+.35,CASE.zb-.3),V((s.x+e.x)/2,CASE.rim+.35,CASE.zb+.5)]:[V((s.x+e.x)/2,Math.max(s.y,e.y)+.12,s.z*.45+e.z*.55)];if(String(c.a)[0]!=='E')r.reverse();const p=String(c.a)[0]===String(c.b)[0]&&String(c.b)[0]==='E'?[V((s.x+e.x)/2,s.y+.1,s.z+.35)]:r;
+  const t=tube(g,[...a,...p,...b.reverse()],.065,m,64);P.pts=t.geometry.parameters.path.getPoints(32);P.long=true;if(CASE.on)g.traverse(q=>q.userData.off=1)}
  else if(c.k==='wire'){const h=.35+L*.28,m=M(c.v||'#2f8f3e',.45),t=tube(g,[A.clone().setY(A.y+.25),V(A.x+d.x*.12,top+.25+h*.8,A.z+d.z*.12),V(mid.x,top+.25+h,mid.z),V(B.x-d.x*.12,top+.25+h*.8,B.z-d.z*.12),B.clone().setY(B.y+.25)],.065,m,40);
   for(const Q of[A,B]){cyl(g,.095,.5,m,Q.x,Q.y+.3,Q.z);cyl(g,.03,.3,TIN(),Q.x,Q.y,Q.z)}P.pts=t.geometry.parameters.path.getPoints(24);P.long=true}
  return g}
@@ -265,4 +326,5 @@ function room(){const g=new T.Group(),k=M('#222426',.55,.35);
    x.fillStyle='#e2f1ec';x.font='22px sans-serif';x.textAlign='center';for(let i=0;i<=28;i++){x.fillText(i,(1+i)*s,h-28);for(let m=0;m<10&&i<28;m++)x.fillRect((1+i+m/10)*s,h-s,1.5,m===5?16:9)}for(let i=0;i<=20;i++)x.fillText(20-i,36,(1+i)*s+8);x.font='bold 34px sans-serif';x.fillStyle='#0e6b58';x.fillRect(22*s+3,s+3,6*s-6,s*2-6);x.fillStyle='#e2f1ec';x.fillText('CUTTING MAT A4',25*s,2*s+12)});
   rbox(g,W,.12,D,.6,M('#0b5a4a',.85),0,.07,4);plane(g,W-.8,D-.8,tm(t,.85),0,.135,4)}
  return g}
-return{V,C,M,OFF,CASE,pcb,pcbStand,blobGeo,nanoBody,PITCH,tm,tex,mesh,box,cyl,tube,rbox,plane,label,hand,skin,nailM,cloth,holes,breadboard,part,resBody,ledBody,capBody,ldrBody,npnBody,servoBody,SVO,potBody,btnBody,LOOSE,BATPOS,batteryBox,batLead,usbCable,usbTip,printer,laptop,SPOT,plier,scissors,stripper,glue,iron,probe,tester,setLcd:s=>lcd(s),room,BT}})();
+espMove();
+return{HEAD,headBody,xiaoBody,espBody,espStand,espMove,espTip,ESPC,ESPY,V,C,M,OFF,CASE,pcb,pcbStand,blobGeo,nanoBody,PITCH,tm,tex,mesh,box,cyl,tube,rbox,plane,label,hand,skin,nailM,cloth,holes,breadboard,part,resBody,ledBody,capBody,ldrBody,npnBody,servoBody,oledBody,tmpBody,dhtBody,setOled,SVO,potBody,btnBody,LOOSE,BATPOS,batteryBox,batLead,usbCable,usbTip,printer,laptop,SPOT,plier,scissors,stripper,glue,iron,probe,tester,setLcd:s=>lcd(s),room,BT}})();

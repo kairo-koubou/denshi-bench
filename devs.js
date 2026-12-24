@@ -1,0 +1,42 @@
+// 本物のArduinoのライブラリと同じ名前の命令：画面（Adafruit_SSD1306）・DHT11・Wi-Fi・Webサーバー。絵を描く計算は、ここにまとめる
+const Dev=(()=>{
+// 5×7ドットの文字（空白から ~ まで）。1文字＝縦の列が5本
+const FONT='0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649562050 0008070300 001C224100 0041221C00 2A1C7F1C2A 08083E0808 0080703000 0808080808 0000606000 2010080402 3E5149453E 00427F4000 7249494946 2141494D33 1814127F10 2745454539 3C4A494931 4121110907 3649494936 464949291E 0000140000 0040340000 0008142241 1414141414 0041221408 0201590906 3E415D594E 7C1211127C 7F49494936 3E41414122 7F4141413E 7F49494941 7F09090901 3E41415173 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F021C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 2649494932 03017F0103 3F4040403F 1F2040201F 3F4038403F 6314081463 0304780403 6159494D43 007F414141 0204081020 004141417F 0402010204 4040404040 0003070800 2054547840 7F28444438 3844444428 384444287F 3854545418 00087E0902 18A4A49C78 7F08040478 00447D4000 2040403D00 7F10284400 00417F4000 7C04780478 7C08040478 3844444438 FC18242418 18242418FC 7C08040408 4854545424 04043F4424 3C4040207C 1C2040201C 3C4030403C 4428102844 4C9090907C 4464544C44 0008364100 0000770000 0041360800 0201020402'.split(' ').map(h=>h.match(/../g).map(x=>parseInt(x,16)));
+// クラスの表。m＝命令と、( )の中の数［最小,最大］
+const CLS={
+Servo:{n:'サーボ',m:{attach:[1,3],write:[1],writeMicroseconds:[1],read:[0],readMicroseconds:[0],attached:[0],detach:[0]},ex:'attach・write・read'},
+Adafruit_SSD1306:{n:'画面',inc:['Adafruit_SSD1306'],c:[3,6],ce:'Adafruit_SSD1306 oled(128, 64, &Wire, -1);',ex:'print・setCursor・display',m:{begin:[0,4],clearDisplay:[0],display:[0],setTextSize:[1,2],setTextColor:[1,2],setCursor:[2],print:[1,2],println:[0,2],printf:[1,20],drawPixel:[3],drawLine:[5],drawFastHLine:[4],drawFastVLine:[4],drawRect:[5],fillRect:[5],drawRoundRect:[6],fillRoundRect:[6],drawCircle:[4],fillCircle:[4],drawTriangle:[7],fillTriangle:[7],fillScreen:[1],invertDisplay:[1],setRotation:[1],setTextWrap:[1],dim:[1],width:[0],height:[0],cp437:[0,1]}},
+DHT:{n:'温湿度センサー',inc:['DHT'],c:[2,3],ce:'DHT dht(27, DHT11);',ex:'begin・readTemperature・readHumidity',m:{begin:[0,1],readTemperature:[0,2],readHumidity:[0,1]}},
+WebServer:{n:'Webサーバー',esp:1,inc:['WebServer'],c:[0,1],ce:'WebServer server(80);',ex:'on・begin・handleClient・send',m:{on:[2,3],onNotFound:[1],begin:[0,1],handleClient:[0],send:[1,3],arg:[1],hasArg:[1],uri:[0],method:[0],sendHeader:[2,3]}},
+WiFi:{n:'Wi-Fi',esp:1,inc:['WiFi'],ex:'begin・status・localIP',m:{begin:[1,2],mode:[1],status:[0],isConnected:[0],localIP:[0],disconnect:[0,2],RSSI:[0],SSID:[0],macAddress:[0],setSleep:[1],setHostname:[1]}},
+Wire:{n:'I2C',inc:['Wire','Adafruit_SSD1306'],ex:'setPins・begin',m:{begin:[0,3],setPins:[2],setClock:[1]}},
+String:{n:'文字',ex:'length・substring・toInt',m:{length:[0],c_str:[0],toInt:[0],toFloat:[0],substring:[1,2],indexOf:[1,2],toString:[0],charAt:[1],startsWith:[1],endsWith:[1],equals:[1]}}};
+const TMF=['tm_sec','tm_min','tm_hour','tm_mday','tm_mon','tm_year','tm_wday','tm_yday'];
+// ---- 画面。bufに下書きして、display()でshownへ写す ----
+const oled=(w,h)=>({cls:'Adafruit_SSD1306',w,h,buf:new Uint8Array(w*h),shown:new Uint8Array(w*h),x:0,y:0,sx:1,sy:1,tc:-1,bg:-1,wrap:1,rot:0,inv:0,began:0,addr:0,sda:-1,scl:-1,n:0,ver:0,jp:0,out:0});
+const W=o=>o.rot%2?o.h:o.w,H=o=>o.rot%2?o.w:o.h;
+function px(o,x,y,c){x=Math.trunc(x);y=Math.trunc(y);if(x<0||y<0||x>=W(o)||y>=H(o))return;const r=o.rot;[x,y]=r===1?[o.w-1-y,x]:r===2?[o.w-1-x,o.h-1-y]:r===3?[y,o.h-1-x]:[x,y];const i=y*o.w+x;if(c===2)o.buf[i]^=1;else if(c===0||c===1)o.buf[i]=c}
+function box(o,x,y,w,h,c){x=Math.trunc(x);y=Math.trunc(y);w=Math.min(Math.trunc(w),400);h=Math.min(Math.trunc(h),400);for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(o,x+i,y+j,c)}
+function line(o,x0,y0,x1,y1,c){[x0,y0,x1,y1]=[x0,y0,x1,y1].map(v=>Math.max(-2000,Math.min(2000,Math.trunc(v))));const st=Math.abs(y1-y0)>Math.abs(x1-x0);if(st)[x0,y0,x1,y1]=[y0,x0,y1,x1];if(x0>x1)[x0,x1,y0,y1]=[x1,x0,y1,y0];const dx=x1-x0,dy=Math.abs(y1-y0),s=y0<y1?1:-1;let e=dx>>1;for(;x0<=x1;x0++){st?px(o,y0,x0,c):px(o,x0,y0,c);e-=dy;if(e<0){y0+=s;e+=dx}}}
+// 円（の一部）。q＝描く角（1左上 2右上 4右下 8左下）
+function arc(o,x0,y0,r,q,c,fill,dl=0){r=Math.min(Math.trunc(r),200);let f=1-r,dx=1,dy=-2*r,x=0,y=r;const sp=(x,y)=>{if(fill){const v=(X,h)=>box(o,X,y0-h,1,2*h+1+dl,c);if(q&1)v(x0+x,y);if(q&2)v(x0-x,y)}else{const p=(a,b)=>{if(q&4)px(o,x0+a,y0+b,c);if(q&2)px(o,x0+a,y0-b,c);if(q&8)px(o,x0-a,y0+b,c);if(q&1)px(o,x0-a,y0-b,c)};p(x,y);if(x!==y)p(y,x)}};
+ if(fill){let lx=x,ly=y;const X=[];while(x<y){if(f>=0){y--;dy+=2;f+=dy}x++;dx+=2;f+=dx;if(x<y+1)X.push([x,y]);if(y!==ly){X.push([ly,lx]);ly=y}lx=x}for(const[a,b]of X)sp(a,b)}
+ else{sp(0,r);while(x<y){if(f>=0){y--;dy+=2;f+=dy}x++;dx+=2;f+=dx;sp(x,y)}}}
+function tri(o,a,c){let[x0,y0,x1,y1,x2,y2]=a.map(Math.trunc);const P=[[x0,y0],[x1,y1],[x2,y2]].sort((a,b)=>a[1]-b[1]),at=(p,q,y)=>q[1]===p[1]?p[0]:p[0]+Math.trunc((q[0]-p[0])*(y-p[1])/(q[1]-p[1]));for(let y=Math.max(P[0][1],-1);y<=Math.min(P[2][1],H(o));y++){const L=[at(P[0],P[2],y)];if(y<=P[1][1])L.push(at(P[0],P[1],y));if(y>=P[1][1])L.push(at(P[1],P[2],y));const m=Math.min(...L);box(o,m,y,Math.max(...L)-m+1,1,c)}}
+function write(o,s){for(const ch of String(s)){const n=ch.codePointAt(0);if(ch==='\n'){o.x=0;o.y+=8*o.sy;continue}if(ch==='\r')continue;const g=FONT[n-32];if(!g)o.jp=1;if(o.wrap&&o.x+6*o.sx>W(o)){o.x=0;o.y+=8*o.sy}
+  if(o.y>=H(o)||o.x>=W(o))o.out=1;for(let i=0;i<6;i++){const b=g?g[i]||0:i<5?[0x7f,0x41,0x55,0x41,0x7f][i]:0;for(let j=0;j<8;j++){const on=b>>j&1;if(on&&o.tc>=0)box(o,o.x+i*o.sx,o.y+j*o.sy,o.sx,o.sy,o.tc);else if(!on&&o.bg>=0&&o.bg!==o.tc)box(o,o.x+i*o.sx,o.y+j*o.sy,o.sx,o.sy,o.bg)}}o.x+=6*o.sx}}
+function draw(o,m,a){const t=Math.trunc;switch(m){
+ case'clearDisplay':o.buf.fill(0);return;case'fillScreen':o.buf.fill(a[0]?1:0);return;case'setTextSize':o.sx=Math.max(1,t(a[0]));o.sy=Math.max(1,t(a[1]??a[0]));return;case'setTextColor':o.tc=a[0];o.bg=a.length>1?a[1]:-1;return;case'setCursor':o.x=t(a[0]);o.y=t(a[1]);return;
+ case'drawPixel':return px(o,...a);case'drawLine':return line(o,...a);case'drawFastHLine':return box(o,a[0],a[1],a[2],1,a[3]);case'drawFastVLine':return box(o,a[0],a[1],1,a[2],a[3]);
+ case'drawRect':{const[x,y,w,h,c]=a;box(o,x,y,w,1,c);box(o,x,y+h-1,w,1,c);box(o,x,y,1,h,c);return box(o,x+w-1,y,1,h,c)}case'fillRect':return box(o,...a);
+ case'drawCircle':return arc(o,t(a[0]),t(a[1]),a[2],15,a[3]);case'fillCircle':box(o,a[0],a[1]-a[2],1,2*a[2]+1,a[3]);return arc(o,t(a[0]),t(a[1]),a[2],3,a[3],1);
+ case'drawRoundRect':case'fillRoundRect':{let[x,y,w,h,r,c]=a.map(t);r=Math.min(r,t(Math.min(w,h)/2));if(m[0]==='f'){box(o,x+r,y,w-2*r,h,c);arc(o,x+w-r-1,y+r,r,1,c,1,h-2*r-1);return arc(o,x+r,y+r,r,2,c,1,h-2*r-1)}box(o,x+r,y,w-2*r,1,c);box(o,x+r,y+h-1,w-2*r,1,c);box(o,x,y+r,1,h-2*r,c);box(o,x+w-1,y+r,1,h-2*r,c);arc(o,x+r,y+r,r,1,c);arc(o,x+w-r-1,y+r,r,2,c);arc(o,x+w-r-1,y+h-r-1,r,4,c);return arc(o,x+r,y+h-r-1,r,8,c)}
+ case'drawTriangle':line(o,a[0],a[1],a[2],a[3],a[6]);line(o,a[2],a[3],a[4],a[5],a[6]);return line(o,a[4],a[5],a[0],a[1],a[6]);case'fillTriangle':return tri(o,a.slice(0,6),a[6]);
+ case'invertDisplay':o.inv=a[0]?1:0;o.ver++;return;case'setRotation':o.rot=t(a[0])&3;return;case'setTextWrap':o.wrap=a[0]?1:0;return;case'width':return W(o);case'height':return H(o)}}
+// ---- 時刻 ----
+const tmOf=ms=>{const d=new Date(ms);return{tm_sec:d.getUTCSeconds(),tm_min:d.getUTCMinutes(),tm_hour:d.getUTCHours(),tm_mday:d.getUTCDate(),tm_mon:d.getUTCMonth(),tm_year:d.getUTCFullYear()-1900,tm_wday:d.getUTCDay(),tm_yday:Math.floor((ms-Date.UTC(d.getUTCFullYear(),0,1))/864e5)}};
+const DW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const strftime=(f,t)=>{const z=(n,k=2)=>String(n).padStart(k,'0'),R={H:()=>z(t.tm_hour),M:()=>z(t.tm_min),S:()=>z(t.tm_sec),Y:()=>String(t.tm_year+1900),y:()=>z(t.tm_year%100),m:()=>z(t.tm_mon+1),d:()=>z(t.tm_mday),e:()=>String(t.tm_mday).padStart(2),I:()=>z((t.tm_hour+11)%12+1),p:()=>t.tm_hour<12?'AM':'PM',a:()=>DW[t.tm_wday].slice(0,3),A:()=>DW[t.tm_wday],b:()=>MN[t.tm_mon].slice(0,3),B:()=>MN[t.tm_mon],j:()=>z(t.tm_yday+1,3),F:()=>R.Y()+'-'+R.m()+'-'+R.d(),T:()=>R.H()+':'+R.M()+':'+R.S(),R:()=>R.H()+':'+R.M(),'%':()=>'%'};return f.replace(/%([A-Za-z%])/g,(m,k)=>R[k]?R[k]():m)};
+// ゲームの部屋にあるWi-Fi
+const NET={ssid:'kobo-wifi',pass:'denshi123',ip:'192.168.0.23'};
+return{CLS,TMF,oled,draw,write,tmOf,strftime,NET}})();

@@ -1,11 +1,11 @@
 // 操作・手の動き・画面表示
 {
-const T=THREE,{V,C}=Models,{node,pins,tok,nm,OHM}=Circuit,$=s=>document.querySelector(s),cv=$('#c'),stage=$('#stage'),H=Models.holes;let Y0=.13,BT=Models.BT+Y0;// ケースに入れると、床の厚みだけ上がる
+const T=THREE,{V,C}=Models,{isE,isX,mcuW,node,pins,tok,nm,OHM}=Circuit,$=s=>document.querySelector(s),cv=$('#c'),stage=$('#stage'),H=Models.holes;let Y0=.13,BT=Models.BT+Y0;// ケースに入れると、床の厚みだけ上がる
 const KEY='bench-v1',KSET='bench-set',calm=matchMedia('(prefers-reduced-motion:reduce)').matches,sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const mkP=(k,v)=>({k,v,key:`p:${k}:${v}`}),TRAY0=['res:330','servo:0','res:1000','res:10000','res:100000','ldr:0','led:red','led:green','led:blue','npn:0','pot:0','btn:0','cap:100','cap:1000','wire:0'],GOODS=['led:red','led:green','led:blue','ldr:0','npn:0','pot:0','btn:0','wire:0','servo:0'];
+const mkP=(k,v)=>({k,v,key:`p:${k}:${v}`}),TRAY0=['res:330','servo:0','res:1000','res:10000','res:100000','ldr:0','led:red','led:green','led:blue','npn:0','pot:0','btn:0','cap:100','cap:1000','wire:0'],GOODS=['led:red','led:green','led:blue','ldr:0','npn:0','pot:0','btn:0','wire:0','servo:0','oled:0','tmp:0','dht:0'];
 // 机に置く部品（15か所）。'res:4700' のような文字で覚える。''は空き
 const keyP=s=>{const[k,v]=String(s||'').split(':');return k==='res'?+v>=1&&+v<=1e7?mkP(k,Circuit.ohmFix(+v)):null:k==='cap'?Circuit.CAPS.includes(+v)?mkP(k,+v):null:k==='npn'?Circuit.TR[v]?mkP(k,+v):null:GOODS.includes(s)?mkP(k,k==='led'?v:+v):null},idP=p=>p?p.k+':'+p.v:'';
-const FIXP=[['lead','a'],['lead','b'],['mcu',0]].map(a=>mkP(...a)),PARTS=[...FIXP],TRAY=[],COL=['#2f8f3e','#e0a800','#2558b8','#e8751a'],FOOT={npn:1,pot:1,btn:1,mcu:1,servo:1};
+const LEADP=[mkP('lead','a'),mkP('lead','b')],MCUP={0:mkP('mcu',0),esp32:mkP('mcu','esp32'),xiao:mkP('mcu','xiao')},PARTS=[...LEADP,MCUP[0]],TRAY=[],COL=['#2f8f3e','#e0a800','#2558b8','#e8751a'],FOOT={npn:1,pot:1,btn:1,mcu:1,servo:1,oled:1,tmp:1,dht:1},FLIP=/^(npn|servo|tmp|dht)$/;
 const TOOLS={
  tester:{n:'テスター',s:'赤い棒を穴に当てると電圧を測れます（黒い棒は電池の−につないだ状態）'},
  iron:{n:'はんだごて',s:'約350℃で金属を溶かして部品をくっつける道具。クリックで、はんだ付けを始めます'},
@@ -14,14 +14,19 @@ const TOOLS={
  scissors:{n:'はさみ',s:'テープや熱収縮チューブを切るのに使います'},
  glue:{n:'グルーガン',s:'樹脂を溶かして、部品やケースを固定する道具です'},
  stripper:{n:'ワイヤーストリッパー',s:'電線のビニールだけをむいて、中の銅線を出す道具です'}};
-const S={brd:'bb',pcb:{},comps:[],code:{},boards:{},mid:'free',done:[],ang:{},mv:{},sv:{},held:null,tool:null,hist:[],r:{v:{},i:{},cv:{},ib:0,on:false},sim:{q:{},j:{}},view:'hand',auto:0,nid:1,aim:null,hole:null,lamp:1,press:0,note:null,x:{},all:false,flash:null};
+const S={brd:'bb',pcb:{},comps:[],code:{},blk:{},txt:{},boards:{},mid:'free',done:[],ang:{},mv:{},sv:{},held:null,tool:null,hist:[],r:{v:{},i:{},cv:{},ib:0,on:false},sim:{q:{},j:{}},view:'hand',auto:0,nid:1,aim:null,hole:null,lamp:1,press:0,note:null,x:{},all:false,flash:null};
 const LV=[['やさしい',{text:1,guide:1,net:1,check:1,sheet:'wiring'}],['ふつう',{text:0,guide:0,net:1,check:1,sheet:'wiring'}],['むずかしい',{text:0,guide:0,net:0,check:0,sheet:'schematic'}]];
-const DEF={rot:1,zoom:1,grab:26,snap:.24,auto:1,left:1,memo:0,dock:0,views:0,pv:2,pin:0,pinW:480,stop:1,tray:TRAY0,...LV[0][1]},SET={...DEF};try{const o=JSON.parse(localStorage.getItem(KSET)||'{}');if(o.pv!==2)Object.assign(o,{memo:0,dock:0,views:0,pv:2});Object.assign(SET,o)}catch(e){}
+const DEF={blk:1,rot:1,zoom:1,grab:26,snap:.24,auto:1,left:1,memo:0,dock:0,views:0,pv:2,pin:0,pinW:480,stop:1,mcu:0,tray:TRAY0,...LV[0][1]},SET={...DEF};try{const o=JSON.parse(localStorage.getItem(KSET)||'{}');if(o.pv!==2)Object.assign(o,{memo:0,dock:0,views:0,pv:2});Object.assign(SET,o)}catch(e){}
 // 並びを変えていない人の机には、あとから増えたサーボを出す
 if(Array.isArray(SET.tray)&&SET.tray.join()===TRAY0.join().replace('servo:0','res:100'))SET.tray=[...TRAY0];
 {const u=new Set();SET.tray=Array.from({length:15},(_,i)=>{const s=idP(keyP((Array.isArray(SET.tray)?SET.tray:TRAY0)[i]));if(!s||u.has(s))return'';u.add(s);return s})}
-const mis=()=>Missions.L.find(m=>m.id===S.mid),comp=id=>S.comps.find(c=>c.id===id),batC=()=>S.comps.find(c=>c.k==='bat'),mcuC=()=>S.comps.find(c=>c.k==='mcu');
-const GOAL={led:'赤いLEDを1個、光らせる',two:'赤と緑のLEDを、同時に光らせる',btn:'ボタンを押している間だけLEDを光らせる',pot:'つまみを回して、LEDの明るさを変える',npn:'ボタンとトランジスタを使ってLEDを光らせる',fade:'ボタンを離した後、LEDがゆっくり消えるようにする',night:'部屋の照明を消すと、LEDがつくようにする',blink:'赤と緑のLEDを、交互に点滅させる',mblink:'9番ピンのLEDを、くり返し点滅させる',mfade:'9番ピンのLEDの明るさを、なめらかに変える',mbtn:'2番ピンのボタンを押すたびに、9番ピンのLEDをつけたり消したりする',mnight:'A0ピンで明るさを読んで、暗いときだけ9番ピンのLEDをつける',msweep:'9番ピンのサーボを、左右にくり返し動かす',mknob:'つまみを回した分だけ、サーボを動かす',free:'好きな部品で、好きな回路を試そう'};
+const mis=()=>Missions.L.find(m=>m.id===S.mid),comp=id=>S.comps.find(c=>c.id===id),batC=()=>S.comps.find(c=>c.k==='bat'),mcuC=()=>S.comps.find(c=>c.k==='mcu'),espC=()=>{const m=mcuC();return isE(m)?m:null},holdE=()=>!!S.held&&S.held.k==='mcu'&&S.held.v==='esp32';
+// 机に出すマイコン（0＝Nano互換、'esp32'、'xiao'）。チャレンジでは、そのお題で使う方
+const mcuV=()=>{const s=mis().steps.find(s=>s.k==='mcu');return s?s.v:mis().steps.length?0:MCUP[SET.mcu]?SET.mcu:0},kindE=()=>mcuC()?!!espC():mcuV()==='esp32',kindN=()=>({esp32:1,xiao:2})[mcuC()?mcuC().v:mcuV()]||0;
+// サーボに、ひとつ目ロボットの頭を付けるか（チャレンジか、自由工作で選んだとき）
+const headOn=()=>!!(mis().head||free()&&SET.head);
+function headSet(){const h=Models.HEAD,s=svs()[0],l=S.comps.find(c=>c.k==='led');h.on=headOn();h.led=s&&s.a&&l?l.id:null;h.ang=s?s.ang??90:90}
+const GOAL={led:'赤いLEDを1個、光らせる',two:'赤と緑のLEDを、同時に光らせる',btn:'ボタンを押している間だけLEDを光らせる',pot:'つまみを回して、LEDの明るさを変える',npn:'ボタンとトランジスタを使ってLEDを光らせる',fade:'ボタンを離した後、LEDがゆっくり消えるようにする',night:'部屋の照明を消すと、LEDがつくようにする',blink:'赤と緑のLEDを、交互に点滅させる',mblink:'9番ピンのLEDを、くり返し点滅させる',mfade:'9番ピンのLEDの明るさを、なめらかに変える',mbtn:'2番ピンのボタンを押すたびに、9番ピンのLEDをつけたり消したりする',mnight:'A0ピンで明るさを読んで、暗いときだけ9番ピンのLEDをつける',msweep:'9番ピンのサーボを、左右にくり返し動かす',mknob:'つまみを回した分だけ、サーボを動かす',eon:'ESP32の3.3Vで、LEDを光らせる',eblink:'GPIO25のLEDを、くり返し点滅させる',efade:'GPIO25のLEDの明るさを、なめらかに変える',ebtn:'GPIO27のボタンを押している間だけ、GPIO25のLEDを光らせる',eser:'ボタンを押した回数を、パソコンの画面に表示する',eoled:'小さな画面に、文字を出す',eface:'画面にロボットの顔を出して、まばたきさせる',etemp:'GPIO34のセンサーで温度を測って、パソコンに表示する',ethermo:'測った温度を、小さな画面に出す',edht:'GPIO27のDHT11で温度と湿度を測って、画面に出す',eclock:'Wi-Fiで正しい時刻を調べて、画面に出す',eweb:'温度と湿度を、スマホで見られるページにする',eled:'スマホのページから、GPIO25のLEDをつけたり消したりする',xeye:'ロボットの目を光らせて、キョロキョロ動かす',free:'好きな部品で、好きな回路を試そう'};
 
 // ---- 描画の準備 ----
 const R=new T.WebGLRenderer({canvas:cv,antialias:true});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
@@ -31,16 +36,18 @@ const hemi=new T.HemisphereLight(0xfff6e8,0x8a6a48,.42),sun=new T.DirectionalLig
 const glows=[0,1,2].map(()=>{const p=new T.PointLight(0xff0000,0,26,1.6);sc.add(p);return p});
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c)})();
 const glowM=c=>new T.MeshBasicMaterial({color:C(c),transparent:true,opacity:.4,depthWrite:false,toneMapped:false,side:T.DoubleSide});
-let lap=null,area=null,W,partsG,prev,markG,beamG,handR={},handL,mats,dots={},smokes=[],toolObj={},pickables=[],leads=[],room,arrow,trayMcu,paper;
+let lap=null,area=null,W,partsG,prev,markG,beamG,handR={},handL,mats,dots={},smokes=[],toolObj={},pickables=[],leads=[],room,arrow,trayMcu,trayMcus={},standG,paper;
 
-function trayItem(p,c){const lead=Models.M('#d6d8da',.3,.95),n={wire:4,npn:4,pot:2,btn:4,cap:p.v>=1000?2:3,ldr:4,servo:1}[p.k]||5;
+function trayItem(p,c){const lead=Models.M('#d6d8da',.3,.95),n={wire:4,npn:4,pot:2,btn:4,cap:p.v>=1000?2:3,ldr:4,servo:1,oled:1,tmp:4,dht:1}[p.k]||5;
  for(let j=0;j<n;j++){const o=new T.Group();
   if(p.k==='res'){const b=Models.resBody(p.v);b.rotation.z=-Math.PI/2;o.add(b);Models.tube(o,[[-1.5,0,0],[1.5,0,0]],.028,lead);o.position.set((j%2-.5)*.4,.14+(j>3?.2:0),-.95+j*.3);o.rotation.y=(j*37%10-5)*.05}
   else if(p.k==='led'){const b=Models.ledBody(p.v);b.rotation.z=Math.PI/2;o.add(b);Models.tube(o,[[0,.1,0],[2.7,.16,0]],.03,lead);Models.tube(o,[[0,-.1,0],[2.3,-.14,0]],.03,lead);o.position.set(-.85+(j%2)*.25,.3,-.95+j*.32);o.rotation.y=(j*53%10-5)*.03}
   else if(p.k==='wire'){Models.tube(o,[[-1.4,.1,0],[-.5,.2,.3],[.6,.15,-.25],[1.4,.1,.1]],.075,Models.M(COL[j],.45));o.position.set(0,.05,-.9+j*.42)}
   else if(p.k==='servo'){const b=Models.servoBody(180);b.rotation.set(-Math.PI/2,0,0);b.position.set(-.2,.62,.95);o.add(b);['#7a4522','#d62a20','#ef8a1e'].forEach((k,i)=>Models.tube(o,[[-1.3,.6+i*.12,.6],[-1.7,.2,.2],[-1.2,.1,-1.0+i*.1],[1.2,.1,-1.05+i*.1]],.06,Models.M(k,.5)));o.position.z=-.1}
+  else if(p.k==='oled'){const b=Models.oledBody();b.position.set(0,.03,-1.15);o.add(b);o.rotation.y=.08}
+  else if(p.k==='dht'){const b=Models.dhtBody();b.rotation.x=-Math.PI/2;b.position.set(0,.12,1.3);o.add(b);o.rotation.y=-.12}
   else if(p.k==='btn'||p.k==='pot'){o.add(p.k==='btn'?Models.btnBody():Models.potBody());o.position.set(-.9+(j%2)*(p.k==='btn'?1.2:1.7),.02,-.6+(j>>1)*1.05+(p.k==='pot'?.3:0));o.rotation.y=(j*31%7-3)*.12}
-  else{const b=p.k==='cap'?Models.capBody(p.v):p.k==='npn'?Models.npnBody(p.v):Models.ldrBody();b.rotation.z=Math.PI/2;o.add(b);for(const s of p.k==='npn'?[-1,0,1]:[-1,1])Models.tube(o,[[0,s*.1,0],[1.6,s*.14,0]],.028,lead);o.position.set(p.k==='cap'?.1:-.6,p.k==='cap'&&p.v>=1000?.52:.3,-.75+j*(p.k==='cap'?p.v>=1000?1.15:.75:.45))}
+  else{const b=p.k==='cap'?Models.capBody(p.v):p.k==='npn'?Models.npnBody(p.v):p.k==='tmp'?Models.tmpBody():Models.ldrBody();b.rotation.z=Math.PI/2;o.add(b);for(const s of p.k==='npn'||p.k==='tmp'?[-1,0,1]:[-1,1])Models.tube(o,[[0,s*.1,0],[1.6,s*.14,0]],.028,lead);o.position.set(p.k==='cap'?.1:-.6,p.k==='cap'&&p.v>=1000?.52:.3,-.75+j*(p.k==='cap'?p.v>=1000?1.15:.75:.45))}
   c.add(o)}}
 function build(){
  room=Models.room();sc.add(room);W=new T.Group();W.position.y=Y0;sc.add(W);W.add(bbMesh=Models.breadboard());pcbFront=Models.pcb(false);pcbFront.position.y=BT;for(const x of[-3.7,3.7])for(const z of[-2.2,2.2])Models.cyl(pcbFront,.16,BT-.1,Models.M('#d8d4c8',.5),x,-BT/2-.08,z);W.add(pcbFront);bbMesh.userData={board:1,label:'ブレッドボード（83×55mm）を持ち上げる'};pcbFront.userData={board:1,label:'ユニバーサル基板（80×50mm）を持ち上げる'};for(const g of[partsG=new T.Group(),prev=new T.Group(),markG=new T.Group(),beamG=new T.Group()])W.add(g);
@@ -60,7 +67,9 @@ function build(){
  o=Models.stripper();o.position.set(-32,.6,-5);o.rotation.y=2.6;add('stripper',o,'grab');
  o=Models.iron();o.position.set(43.4,8.6,-11);o.rotation.set(.12,0,-.92);add('iron',o,'pinch');
  o=Models.tester();o.position.set(-26,7.2,-20);o.rotation.set(1.12,.25,0,'YXZ');add('tester',o,'pinch');
- {const b=Models.nanoBody(),p=PARTS.find(p=>p.k==='mcu');b.position.set(1.4-7*Models.PITCH,.22,-6.1);b.userData={pick:p,label:nm('mcu',0),box:b};p.at=V(1.4,1.4,-5.4);const f=Models.box(b,4.7,.12,2.2,Models.M('#e48ab0',.9),7*Models.PITCH,-.06,.76);f.receiveShadow=true;sc.add(b);pickables.push(b);trayMcu=b}
+ {const g=new T.Group(),b=Models.espBody(),p=MCUP.esp32;b.position.y=.62;g.add(b);Models.box(g,5.7,.62,2.95,Models.M('#e48ab0',.9),0,.12,0);g.position.set(.13,0,-5.6);g.userData={pick:p,label:'ESP32（マイコンボード）',box:g};p.at=V(.13,1.6,-5.2);sc.add(g);pickables.push(g);trayMcus.esp32=g;standG=Models.espStand();standG.visible=false;W.add(standG)}
+ {const b=Models.nanoBody(),p=MCUP[0];b.position.set(1.4-7*Models.PITCH,.22,-6.1);b.userData={pick:p,label:nm('mcu',0),box:b};p.at=V(1.4,1.4,-5.4);const f=Models.box(b,4.7,.12,2.2,Models.M('#e48ab0',.9),7*Models.PITCH,-.06,.76);f.receiveShadow=true;sc.add(b);pickables.push(b);trayMcus[0]=b}
+ {const b=Models.xiaoBody(),p=MCUP.xiao;b.position.set(1.4-3*Models.PITCH,.22,-6.1);b.userData={pick:p,label:'XIAO（小さなマイコンボード）',box:b};p.at=V(1.4,1.4,-5.4);const f=Models.box(b,2.6,.12,2.2,Models.M('#e48ab0',.9),3*Models.PITCH,-.06,.76);f.receiveShadow=true;sc.add(b);pickables.push(b);trayMcus.xiao=b;trayMcu=trayMcus[mcuV()]}
  // 左の机：パソコンと3Dプリンタ
  {lap=Models.laptop();lap.g.userData={app:'pc',label:'パソコン'};sc.add(lap.g);const r=Models.printer();r.P.position.copy(Models.SPOT.printer);r.P.userData={app:'print',label:'3Dプリンタ'};r.gan.position.y=r.BY+4;r.fm.color.copy(C('#f07a1a'));const x=r.lcC.getContext('2d');x.fillStyle='#0d2a3a';x.fillRect(0,0,360,220);x.fillStyle='#e9f6ff';x.font='600 34px "Yu Gothic UI",sans-serif';x.fillText('待機中',24,60);r.lcT.needsUpdate=true;sc.add(r.P);pickables.push(lap.g,r.P);
   // 作業マット：遠くから見ているときに選べる場所
@@ -73,31 +82,35 @@ function build(){
  arrow=new T.Group();const am=new T.MeshBasicMaterial({color:C('#ff3b1f'),depthTest:false,transparent:true,toneMapped:false});for(const[g,y]of[[new T.ConeGeometry(.42,.8,24).rotateX(Math.PI),.4],[new T.CylinderGeometry(.16,.16,.8,16),1.1]]){const m=new T.Mesh(g,am);m.position.y=y;m.renderOrder=30;arrow.add(m)}arrow.visible=false;sc.add(arrow)}
 // 今、机に出す部品。チャレンジの間は、足りない部品を、空きか、チャレンジで使わない部品の場所に出す
 function trayNow(){const L=[...SET.tray],need=[...new Set(mis().steps.map(s=>idP(keyP(s.k+':'+s.v))).filter(Boolean))];for(const k of need)if(!L.includes(k)){let i=L.indexOf('');if(i<0)for(i=14;i>0&&need.includes(L[i]);)i--;L[i]=k}return L}
-let trayK=null;function setTray(){const L=trayNow(),k=L.join();if(k===trayK)return false;trayK=k;const g=mFix[0];for(const c of[...g.children])if(c.userData.half){g.remove(c);pickables.splice(pickables.indexOf(c),1);c.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.lb){m.material.map.dispose();m.material.dispose()}})}
+let trayK=null;function setTray(){const L=trayNow(),mv=mcuV(),k=L.join()+mv;trayMcu=trayMcus[mv];if(k===trayK)return false;trayK=k;const g=mFix[0];for(const c of[...g.children])if(c.userData.half){g.remove(c);pickables.splice(pickables.indexOf(c),1);c.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.lb){m.material.map.dispose();m.material.dispose()}})}
  hover=null;S.hoverId=null;if(markG)wipe(markG);TRAY.length=0;
  L.forEach((s,i)=>{const p=keyP(s),c=new T.Group(),x=-4.2+(i%3)*4.2,z=-5.95+(i/3|0)*2.975,at=V(12.9+x+TR.t,1.2,1.4+z);c.position.set(x,.3,z);if(p){p.at=at;trayItem(p,c);TRAY.push(p)}
   const l=Models.mesh(new T.PlaneGeometry(3.6,.72),Models.label(p?{res:OHM(p.v),led:nm(p.k,p.v),cap:p.v+'µF',npn:'トランジスタ'+(Circuit.TR[p.v]||Circuit.TR[0]).m}[p.k]||nm(p.k,p.v):'空き',460,92,p?{s:p.k==='npn'?45:60}:{s:52,fg:'#777'}),0,1.28,1.26,c);l.rotation.x=-1.15;l.castShadow=false;l.userData.lb=1;
   const hit=new T.Mesh(new T.BoxGeometry(4,1.6,2.8));hit.visible=false;hit.position.y=.6;c.add(hit);c.userData={...(p?{pick:p,label:nm(p.k,p.v)}:{cell:i+1,label:'空いている場所（クリックで部品を選ぶ）'}),half:[2,.8,1.4],mid:at.clone().setY(1)};g.add(c);pickables.push(c)});
- PARTS.splice(0,PARTS.length,...TRAY,...FIXP);last.steps='';return true}
+ PARTS.splice(0,PARTS.length,...TRAY,...LEADP,MCUP[mv]);last.steps='';return true}
 const place=(m,L,y,s=1)=>{let n=0;for(const h of L){const q=H[h];if(q)m.setMatrixAt(n++,new T.Matrix4().makeScale(s,1,s).setPosition(q.x,q.y+y,q.z))}m.count=n;m.instanceMatrix.needsUpdate=true};
 
 // ---- 視点 ----
-const VIEWS={desk:{t:[0,25,-14],w:118,h:96,p:1.32,y:0},hand:{t:[3.6,1.2,1.6],w:39,h:24,p:.8,y:-.06},board:{t:[.3,.9,-.1],w:11,h:8.6,p:.72,y:-.12},pc:{t:[-106,18,-4],w:106,h:94,p:1.24,y:.1},lap:{t:[-81.7,10.3,-10.3],w:30,h:19,p:1.25,y:-.1},solder:{t:[0,3,.2],w:9.6,h:7.4,p:.62,y:0}};
+const VIEWS={desk:{t:[0,25,-14],w:118,h:96,p:1.32,y:0},hand:{t:[3.6,1.2,1.6],w:39,h:24,p:.8,y:-.06},board:{t:[.3,.9,-.1],w:11,h:8.6,p:.72,y:-.12},pc:{t:[-106,18,-4],w:106,h:94,p:1.24,y:.1},lap:{t:[-81.7,10.3,-10.3],w:30,h:19,p:1.25,y:-.1},solder:{t:[0,3,.2],w:9.6,h:7.4,p:.62,y:0},face:{t:[3.25,3.2,9.4],w:15,h:12.5,p:1.36,y:-.3}};
 const cur={t:V(0,24,-14),d:210,p:1.3,y:0},goal={t:V(0,24,-14),d:210,p:1.3,y:0};
 // 右側に出ている物（プログラム欄・図面）の幅。その分、基板を左へ寄せる
 const atPc=()=>S.view==='pc'||S.view==='lap',far=()=>atPc()||goal.d>85;// far＝机を遠くから見ている
 const sideW=w=>w<561?0:!$('#code').hidden?$('#code').offsetWidth:!$('#pin').hidden?$('#pin').offsetWidth:0;
-const free=()=>S.mid==='free',memoOn=()=>!!SET.memo&&!free(),memoSide=w=>w>760&&memoOn()&&!atPc()&&!(!$('#pin').hidden&&$('#memo').offsetHeight<220);
+const free=()=>S.mid==='free',memoOn=()=>!!SET.memo&&!free(),memoSide=w=>w>760&&!stage.classList.contains('blk-on')&&memoOn()&&!atPc()&&!(!$('#pin').hidden&&$('#memo').offsetHeight<220);
 const fit=v=>{const w=stage.clientWidth,side=memoSide(w),p=sideW(w),a=cam.aspect*(p?(w-p-(side?290:0))/w:side?.8:1),k=2*Math.tan(cam.fov*Math.PI/360);return Math.max(v.h/k,v.w/k/a)};
 const shade=()=>{const wide=goal.d>165,s=wide?115:goal.d>90||goal.t.x<-55?70:26,ox=wide?-52:goal.t.x<-55?-107:0;if(sun.shadow.camera.right===s&&sun.target.position.x===ox)return;sun.position.x=ox-26;sun.target.position.x=ox;Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:10,far:180});sun.shadow.camera.updateProjectionMatrix()};
 let fit0=0;// 画面の大きさが変わっても、自分で変えた拡大率は保つ
 const svs=()=>S.comps.filter(c=>c.k==='servo');
 // サーボがあるときは、手前に置いたサーボも画面に入るように、少し引いて見る
-const wideB=()=>Object.assign(VIEWS.board,svs().length?{t:[.6,.9,1.5+Models.SVO.dz*.5],w:14,h:12.4+Models.SVO.dz}:{t:[.3,.9,-.1],w:11,h:8.6});
-function view(n,snap){wideB();const pc=n==='pc'||n==='lap';S.view=n;if(stage.classList.contains('atpc')!==pc){stage.classList.toggle('atpc',pc);if(pc){tipOff();openSet(false)}size();pcUi()}if(n==='desk')Object.assign(VIEWS.desk,cam.aspect>1.15?{t:[-58,23,-12],w:228}:{t:[0,25,-14],w:118});const v=VIEWS[n];goal.t.set(...v.t);goal.d=fit0=fit(v);goal.p=v.p;goal.y=v.y;if(snap||calm){cur.t.copy(goal.t);cur.d=goal.d;cur.p=goal.p;cur.y=goal.y}shade();
+const hdz=()=>Models.SVO.dz+(headOn()?3:0),wideB=()=>(VIEWS.face.t[2]=9.4+Models.SVO.dz,Object.assign(VIEWS.board,espC()||holdE()?{t:[.4,.9,-1.7+(svs().length?1.9+hdz()*.5:0)],w:svs().length?14:11.5,h:svs().length?16+hdz():12.2}:svs().length?{t:[.6,.9,1.5+hdz()*.5],w:14,h:12.4+hdz()}:{t:[.3,.9,-.1],w:11,h:8.6}));
+function view(n,snap){if(n==='face'&&!capOk())n='board';wideB();const pc=n==='pc'||n==='lap';S.view=n;capOn(n==='face');if(stage.classList.contains('atpc')!==pc){stage.classList.toggle('atpc',pc);if(pc){tipOff();openSet(false)}size();pcUi()}if(n==='desk')Object.assign(VIEWS.desk,cam.aspect>1.15?{t:[-58,23,-12],w:228}:{t:[0,25,-14],w:118});const v=VIEWS[n];goal.t.set(...v.t);goal.d=fit0=fit(v);goal.p=v.p;goal.y=v.y;if(snap||calm){cur.t.copy(goal.t);cur.d=goal.d;cur.p=goal.p;cur.y=goal.y}shade();
  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(n==='lap'?'pc':n)))}
+// 頭のから：中を組む間は外しておき、正面から見るときにかぶせる
+const capOk=()=>headOn()&&!!svs()[0]&&!!svs()[0].a;let capT=0;
+function capOn(v){if(Models.HEAD.shell===v)return;Models.HEAD.shell=v;capT=v&&!calm?performance.now():0;for(const g of partsG.children){const c=g.userData.cap;if(c){c.visible=v;c.position.y=capT?12:0}}}
+function capGo(now){if(!capT)return;const k=Math.max(0,Math.min(1,(now-capT-450)/900)),y=12*(1-k)*(1-k);for(const g of partsG.children)if(g.userData.cap)g.userData.cap.position.y=y;if(k>=1)capT=0}
 const near=()=>{if(SET.auto&&goal.d>fit(VIEWS.board)*1.3)view('board')};
-function size(){const w=stage.clientWidth,h=stage.clientHeight,c=!$('#code').hidden,pn=$('#pin');pn.hidden=!SET.pin||c||atPc();stage.classList.toggle('pinned',!pn.hidden&&w>560);pn.style.width=Math.max(260,Math.min(SET.pinW,w*(w>760?.62:.56)))+'px';const p=sideW(w)/2;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h,false);cam.aspect=w/h;w>760?cam.setViewOffset(w,h,(memoSide(w)?-125:0)+p,18,w,h):cam.setViewOffset(w,h,w>560?p:0,0,w,h);const f=fit(VIEWS[S.view]);goal.d=fit0?goal.d*f/fit0:f;fit0=f;
+function size(){const w=stage.clientWidth,h=stage.clientHeight,c=!$('#code').hidden,pn=$('#pin');pn.hidden=!SET.pin||c||atPc();stage.classList.toggle('pinned',!pn.hidden&&w>560);pn.style.width=Math.max(260,Math.min(SET.pinW,w*(w>760?.62:.56)))+'px';const p=sideW(w)/2;R.setPixelRatio(DR.sharp());R.setSize(w,h,false);DR.k=null;cam.aspect=w/h;w>760?cam.setViewOffset(w,h,(memoSide(w)?-125:0)+p,18,w,h):cam.setViewOffset(w,h,w>560?p:0,0,w,h);const f=fit(VIEWS[S.view]);goal.d=fit0?goal.d*f/fit0:f;fit0=f;
  const y=w>760?'':$('#memo').offsetTop+$('#memo').offsetHeight+8+'px';$('#code').style.top=memoOn()?y:w>760?'':'68px';pn.style.top=w>760?'':Math.max(memoOn()?parseFloat(y):0,SET.views?112:62)+'px';$('#menuS').textContent=$('#sheetB').textContent=SET.pin?'図面をしまう':'図面を見る';const low=w<561&&!pn.hidden;if(low)cam.setViewOffset(w,h,0,-pn.offsetHeight/2,w,h)}
 // お題と部品バーを隠す・出す
 function panels(o){Object.assign(SET,o);applySet();size()}
@@ -115,34 +128,74 @@ function toChal(id){openChal(false);SET.memo=1;applySet();go(id);if(far())view('
 function zoom(f,at){const d=goal.d;goal.d=Math.max(8,Math.min(260,d*f));if(at&&f<1&&d>8.5){at.x=Math.max(-150,Math.min(50,at.x));at.z=Math.max(-28,Math.min(20,at.z));goal.t.lerp(at,1-goal.d/d)}shade()}
 
 // ---- 回路と部品の表示 ----
+const onE=c=>c.k==='wire'&&(String(c.a)[0]==='E'||String(c.b)[0]==='E');// ESP32につながっている線
 const wipe=g=>{for(const o of[...g.children]){g.remove(o);o.traverse(m=>m.geometry&&m.geometry.dispose())}};
 const plain=()=>S.comps.map(c=>({...c}));
-function store(){S.boards[S.mid]=plain();return{v:3,brd:S.brd,pcb:S.pcb,m:S.mid,boards:S.boards,done:S.done,code:S.code}}
+function store(){S.boards[S.mid]=plain();return{v:3,brd:S.brd,pcb:S.pcb,m:S.mid,boards:S.boards,done:S.done,code:S.code,blk:S.blk,txt:S.txt}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store()))}catch(e){}}
 function mark(){S.hist.push(JSON.stringify(plain()));if(S.hist.length>80)S.hist.shift()}
 const model=(c,lift=0)=>Models.part(c.k==='servo'?{...c,i:svs().findIndex(q=>q.id===c.id)}:c,...pins(c).map(h=>lift?H[h].clone().setY(H[h].y+lift):H[h]));
 function sync(){
- S.x={turned:S.x.turned};prune();wipe(partsG);wipe(markG);S.hoverId=null; for(const c of S.comps)if(c.k!=='bat'){const g=model(isP()&&CUT.includes(c.k)?{...c,cut:true}:c);Object.assign(g.userData,{comp:c.id,c});partsG.add(g);
+ if(!espC())S.comps=S.comps.filter(c=>!onE(c));
+ S.x={turned:S.x.turned};prune();wipe(partsG);wipe(markG);S.hoverId=null;headSet();for(const c of S.comps)if(c.k!=='bat'){const g=model(isP()&&CUT.includes(c.k)?{...c,cut:true}:c);Object.assign(g.userData,{comp:c.id,c});partsG.add(g);
   if(c.k==='led'&&!c.burnt){const s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:C(Circuit.LEDS[c.v].hex),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0,toneMapped:false}));s.position.copy(g.userData.tip);s.raycast=()=>{};g.add(s);g.userData.glow=s;g.userData.q=0}}
  wires();
  for(const id in S.sim.q)if(!comp(+id))delete S.sim.q[id];
- S.blinkLog=[];S.prevOn=undefined;S.lev=new Set();trayMcu.visible=!mcuC()&&!(S.held&&S.held.k==='mcu');trayMcu.userData.held=!trayMcu.visible;runCode();pcUi();if(S.mid==='free')drawPaper();drawPin();simulate(0);save();ui(true)}
+ S.blinkLog=[];S.prevOn=undefined;S.lev=new Set();for(const v in trayMcus){const t=trayMcus[v];t.visible=t===trayMcu&&!mcuC()&&!(S.held&&S.held.k==='mcu');t.userData.held=!t.visible}standG.visible=holdE();standG.position.copy(Models.ESPC);runCode();pcUi();if(S.mid==='free')drawPaper();drawPin();simulate(0);save();ui(true)}
 function puff(c){const p=H[c.a];for(let i=0;i<7;i++){const s=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x555555,transparent:true,opacity:.5,depthWrite:false}));s.position.set(p.x,p.y+1.2,p.z);s.userData={t:-i*.12,x:(i%3-1)*.4};s.scale.setScalar(.1);W.add(s);smokes.push(s)}}
 let lamp=1,hot={},shortT=0;
 // ---- マイコン：書き込まれたプログラムを動かす ----
-let prog=null;
-const ioOf=p=>{const io={};if(p)for(const n in p.pin){const q=p.pin[n],nm=Sketch.pinName(+n);io[nm]=q.sv?{m:'out',v:255*q.sv/20000}:q.m===1?{m:'out',v:q.v}:{m:q.m===2||q.v?'pull':'in',v:0}}return io};
-function runCode(){const m=mcuC();if(!m||!m.usb||!m.code){prog=null;return}if(prog&&prog.id===m.id&&prog.src===m.code)return;const r=Sketch.compile(m.code);prog={id:m.id,src:m.code,pin:{},err:r.ok?null:r};$('#ser').textContent='';if(!r.ok)return;
- const P=n=>prog.pin[n]||(prog.pin[n]={m:0,v:0}),volt=n=>(S.r.io||{})[Sketch.pinName(n)];
- prog.rt=Sketch.start(r.ast,{mode:(n,m)=>P(n).m=m,dw:(n,v)=>P(n).v=v?255:0,aw:(n,v)=>{const p=P(n);p.m=1;p.v=[3,5,6,9,10,11].includes(n)&&!(prog.sv&&(n===9||n===10))?v:v>127?255:0},servo:(n,us)=>{P(n).sv=us;prog.sv=true},
-  dr:n=>{const p=P(n),v=volt(n);return p.m===1?+!!p.v:v===undefined?(p.m===2?1:0):+(v>2.5)},ar:n=>{S.x.ar=true;const v=volt(n);return v===undefined?250+Math.floor(Math.random()*120):Math.max(0,Math.min(1023,Math.round(v/5*1023)))},
-  print:s=>{const e=$('#ser'),end=e.scrollTop+e.clientHeight>e.scrollHeight-30;e.textContent=(e.textContent+s).slice(-3000);if(end)e.scrollTop=e.scrollHeight}})}
-function stepCode(dt){if(!prog||prog.err||S.writing)return;try{prog.rt.advance(dt)}catch(e){if(!(e instanceof Sketch.Err))throw e;prog.err={msg:e.message,line:e.line};codeMsg()}}
-function simulate(dt){if(dt)stepCode(dt);const M=mcuC(),env={press:S.press,lux:lamp,io:S.writing?{}:ioOf(prog),mv:S.mv},caps=S.comps.some(c=>c.k==='cap'),cs=simC();
+let prog=null;const pn=n=>Sketch.pinName(+n,prog&&prog.kind);
+const ioOf=p=>{const io={};if(p)for(const n in p.pin){const q=p.pin[n],nm=pn(n);io[nm]=q.sv?{m:'out',v:255*q.sv/20000}:q.m===1?{m:'out',v:q.v}:{m:q.m===3?'pd':q.m===2||q.v&&!p.esp?'pull':'in',v:0}}return io};
+function runCode(){const m=mcuC();if(!m||!m.usb||!m.code){prog=null;return}if(prog&&prog.id===m.id&&prog.src===m.code)return;const r=Sketch.compile(m.code,m.v),esp=isE(m),xi=isX(m),V3=esp||xi;prog={id:m.id,src:m.code,esp,kind:m.v,v3:V3,fl:{},pin:{},err:r.ok?null:r};$('#ser').textContent='';if(!r.ok)return;
+ const P=n=>prog.pin[n]||(prog.pin[n]={m:0,v:0}),volt=n=>(S.r.io||{})[pn(n)];
+ // どこにもつながっていない入力は、本物と同じで、値がふらつく
+ const flo=n=>{const k=pn(n);if(prog.fl[k]===undefined)prog.fl[k]=Circuit.floating(simC(),m,k,{press:S.press,io:ioOf(prog)});if(prog.fl[k])S.flo={n:k,t:performance.now()};return prog.fl[k]};
+ prog.rt=Sketch.start(r.ast,{mode:(n,m)=>P(n).m=m,dw:(n,v)=>P(n).v=v?255:0,aw:(n,v)=>{const p=P(n);p.m=1;p.v=esp||(xi?!(prog.sv&&(n===6||n===7)):[3,5,6,9,10,11].includes(n)&&!(prog.sv&&(n===9||n===10)))?v:v>127?255:0},servo:(n,us)=>{P(n).sv=us;prog.sv=true},
+  oled:o=>{prog.oled=o;prog.oledT=performance.now()},dht:(pin,kind)=>{const cs=simC(),c=cs.find(c=>{if(c.k!=='dht'||!Circuit.full(c))return false;const d=Circuit.dev(cs,S.r,c);return d.pw>2.9&&d.gnd<.5&&d.pin===pn(pin)});prog.dhtN={pin:pn(pin),kind,ok:!!c&&kind===11};if(!prog.dhtN.ok)return null;S.x.dht=(S.x.dht||0)+1;return{t:Math.round(ENV.t),h:Math.round(ENV.h)}},
+  dr:n=>{const p=P(n),v=volt(n);if(p.m===1)return+!!p.v;if(p.m===0&&!p.v&&flo(n))return+(Math.random()<.5);if(v===undefined)return p.m===2?1:0;return p.l=V3?v>2.47-xi*.65?1:v<.83+xi*.15?0:p.l||0:+(v>2.5)},ar:n=>{S.x.ar=true;const v=volt(n);if(esp)return v===undefined||flo(n)?Math.floor(Math.random()*900):Math.max(0,Math.min(4095,Math.round(v/3.3*4095)));return v===undefined?250+Math.floor(Math.random()*120):Math.max(0,Math.min(1023,Math.round(v/(xi?3.3:5)*1023)))},
+  print:s=>{S.x.ser=(S.x.ser||0)+1;const e=$('#ser'),end=e.scrollTop+e.clientHeight>e.scrollHeight-30;e.textContent=(e.textContent+s).slice(-3000);if(end)e.scrollTop=e.scrollHeight}})}
+function stepCode(dt){if(!prog||prog.err||S.writing)return;prog.fl={};try{prog.rt.advance(dt)}catch(e){if(!(e instanceof Sketch.Err))throw e;prog.err={msg:e.message,line:e.line};codeMsg()}}
+// ---- 部屋の温度と湿度。センサーの上で押したままにすると、指で温まる・息がかかる ----
+const ENV={t:24,h:45,until:0,k:''},WARM=()=>{const n=performance.now(),d=down&&down.warm&&down.m==='click'&&n-down.t>350;return d?down.warm:n<ENV.until?ENV.k:''};
+function envStep(dt){const w=WARM(),n=performance.now()/1000,T=w==='tmp'?33:w?28:24+Math.sin(n/7)*.15,Q=w==='dht'?88:45+Math.sin(n/11)*.4,a=(x,g,t)=>x+(g-x)*(1-Math.exp(-dt/t));ENV.t=a(ENV.t,T,w?2.6:9);ENV.h=a(ENV.h,Q,w?1.6:7);if(S.x.run&&ENV.t>26.5)S.x.warm=true}
+const heat=k=>{ENV.k=k;ENV.until=performance.now()+5000;S.note=null;ui()};
+// 画面・センサーが、正しくつながっているか。だめなら理由
+function devMsg(){if(!prog||prog.err||S.writing||!prog.rt)return null;const cs=simC(),o=prog.oled,W=prog.rt.wifi,esp=prog.esp,P3=prog.v3?'3V3':'5V';
+ for(const c of S.comps){if(!/^(oled|tmp|dht)$/.test(c.k))continue;const q=cs.find(x=>x.id===c.id);if(!q||!Circuit.full(q))continue;const d=Circuit.dev(cs,S.r,q),n=tok('c:'+c.id,nm(c.k));if(c.k==='oled'&&!o||c.k==='dht'&&!prog.dhtN)continue;
+  if(d.pw<(c.k==='tmp'?2.3:2.7))return{t:n+'に、電気が届いていません',s:c.k==='oled'?`VCCを${P3}へ、GNDをGNDへつなごう。`:`＋を${P3}へ、GNDをGNDへつなごう。`,c:'bad'};
+  if(d.gnd>.5)return{t:n+'のGNDと、マイコンのGNDが、つながっていません',s:'2つのGNDを、線でつなごう。',c:'bad'};
+  if(c.k==='oled'){const a=pn(o.sda),b=pn(o.scl);if(!d.sda||!d.scl)return{t:`${n}の${!d.sda?'SDA':'SCL'}の線が、つながっていません`,s:`SDAは${a}へ、SCLは${b}へつなごう。`,c:'bad'};
+   if(d.sda===b&&d.scl===a)return{t:n+'のSDAとSCLが、入れかわっています',s:`SDAは${a}へ、SCLは${b}へつなごう。`,c:'bad'};
+   if(d.sda!==a||d.scl!==b){const x=d.sda!==a;return{t:`${n}の${x?'SDA':'SCL'}は、${x?d.sda:d.scl}につながっています`,s:`プログラムでは、SDAが${a}、SCLが${b}です。線かプログラムの、どちらかを直そう。`,c:'bad'}}
+   if(o.addr!==0x3C)return{t:'画面の住所（アドレス）が、ちがっています',s:'この画面の住所は 0x3C です。begin(SSD1306_SWITCHCAPVCC, 0x3C) と書こう。',c:'bad'};
+   if(performance.now()-prog.oledT>3500&&W!==6){if(!o.n)return{t:'画面に出す命令が、まだ動いていません',s:'print( ) は、見えない下書きに書くだけです。最後に oled.display(); と書くと、画面に出ます。',c:'bad'};if(o.n&&o.tc<0&&!o.shown.includes(1)&&o.x+o.y>0)return{t:'文字の色が、決まっていません',s:'print( ) の前に oled.setTextColor(SSD1306_WHITE); と書こう。',c:'bad'}}
+   if(o.jp)return{t:'日本語は、この画面に出せません',s:'本物でも、そのままでは英語・数字・記号だけです。',c:'bad'}}
+  if(c.k==='dht'&&!prog.dhtN.ok){const e=prog.dhtN;return d.pin!==e.pin?{t:d.pin?`${n}の信号の線は、${d.pin}につながっています`:n+'の信号の線が、つながっていません',s:`プログラムでは、${e.pin}を読んでいます。番号を合わせよう。`,c:'bad'}:{t:'センサーの種類が、ちがっています',s:'このセンサーは DHT11 です。DHT dht(ピン, DHT11); と書こう。',c:'bad'}}}
+ if(o&&!S.comps.some(c=>c.k==='oled'))return{t:'画面（OLED）が、まだつながっていません',s:'部品トレイの「画面（OLED）」を、ブレッドボードに挿そう。',c:'bad'};
+ if(prog.dhtN&&!S.comps.some(c=>c.k==='dht'))return{t:'温湿度センサーが、まだつながっていません',s:'部品トレイの「温湿度センサー」を、ブレッドボードに挿そう。',c:'bad'};
+ if(W===1||W===4)return{t:W===1?'Wi-Fiの名前が、ちがっています':'Wi-Fiのパスワードが、ちがっています',s:`アプリの中のWi-Fiは、名前が ${Dev.NET.ssid}、パスワードが ${Dev.NET.pass} です。自分の家のパスワードを、ここに書く必要はありません。`,c:'bad'};
+ if(W===6)return{t:'Wi-Fiにつないでいます…',s:'本物でも、数秒かかります。'};return null}
+// 画面の絵を、つながっているときだけ映す
+let olK='';function olDraw(){const o=prog&&!S.writing&&prog.oled,cs=o&&simC(),c=o&&cs.find(c=>c.k==='oled'&&Circuit.full(c)),d=c&&Circuit.dev(cs,S.r,c),ok=!!d&&d.pw>2.7&&d.gnd<.5&&d.sda===pn(o.sda)&&d.scl===pn(o.scl)&&o.addr===0x3C&&o.n>0;
+ if(ok&&o.shown.includes(1)){S.x.scr=true;if(o.n!==prog.olN){prog.olN=o.n;const h=o.shown.reduce((h,v,i)=>v?(h*31+i)|0:h,7);if(h!==S.x.frH){S.x.frH=h;S.x.frm=(S.x.frm||0)+1}}}
+ const k=ok?prog.src.length+'/'+o.ver+'/'+o.inv:'';if(k===olK)return;olK=k;Models.setOled(ok?o:null);const x=$('#olc').getContext('2d'),I=x.createImageData(128,64);for(let i=0;i<8192;i++){const v=ok&&i<o.shown.length&&!!o.shown[i]!==!!o.inv;I.data.set(v?[191,234,255,255]:[5,7,10,255],i*4)}x.putImageData(I,0,0)}
+// ---- ESP32のWebページを、スマホの形の画面で見る ----
+let webN=0,webU='/',webT=0;const webOn=()=>!!(prog&&!prog.err&&prog.rt&&prog.rt.srv.on&&prog.rt.wifi===3),webUi=()=>{$('#webB').hidden=!webOn();$('#olc').hidden=!(prog&&prog.oled&&!S.writing)};
+const WJS='<script>(()=>{const P=m=>parent.postMessage(m,"*"),L=[];addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(a){e.preventDefault();P({bw:a.getAttribute("href")})}});addEventListener("submit",e=>{e.preventDefault();const f=e.target,q=new URLSearchParams(new FormData(f));if(e.submitter&&e.submitter.name)q.append(e.submitter.name,e.submitter.value);P({bw:(f.getAttribute("action")||"/")+"?"+q})});window.fetch=u=>new Promise(r=>{L.push(r);P({bf:String(u),n:L.length-1})});addEventListener("message",e=>{const d=e.data||{};if(d.bn!==undefined&&L[d.bn])L[d.bn](new Response(d.body||"",{status:d.code||200}))})})()</'+'script>';
+const webPath=u=>{u=String(u);try{const x=new URL(u,'http://'+Dev.NET.ip+webU.split('?')[0]);return x.host===Dev.NET.ip?x.pathname+x.search:null}catch(e){return null}};
+function webGet(u,cb,hop=0){let done=false;const end=r=>{if(done)return;done=true;clearTimeout(t);if(r.code>=300&&r.code<400&&r.loc&&hop<5&&webPath(r.loc)){S.x.web=(S.x.web||0)+1;return webGet(webPath(r.loc),cb,hop+1)}if(r.code===200){S.x.web=(S.x.web||0)+1}cb(r)},t=setTimeout(()=>end({err:'time'}),6000);if(!prog||prog.err||!prog.rt||S.writing)return end({err:'off'});prog.rt.request(u,end)}
+function webOpen(u='/'){clearTimeout(webT);$('#web').hidden=false;webU=u;const n=++webN;$('#webU').textContent='http://'+Dev.NET.ip+u;$('#webM').textContent='読み込み中…';$('#webM').hidden=false;
+ webGet(u,r=>{if(n!==webN||$('#web').hidden)return;const M=$('#webM');if(r.err){$('#webF').hidden=true;M.hidden=false;M.textContent={off:'ESP32が動いていません。USBケーブルとプログラムを確かめよう。',wifi:'ページが見つかりません。ESP32が、まだWi-Fiにつながっていません。',server:'ページが見つかりません。プログラムに server.begin(); はありますか？',time:'答えが返ってきません。loop( ) の中に server.handleClient(); はありますか？',nosend:'答えが返ってきません。ページを作る関数の最後に server.send( ) はありますか？'}[r.err];return}
+  M.hidden=true;const f=$('#webF');f.hidden=false;let b=r.body,m;if(!/html/i.test(r.type))b='<pre style="white-space:pre-wrap">'+b.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')+'</pre>';m=/<meta[^>]*http-equiv=['"]?refresh['"]?[^>]*content=['"]?(\d+)[^>]*>/i.exec(b);if(m){b=b.replace(m[0],'');webT=setTimeout(()=>{if(!$('#web').hidden)webOpen(webU)},Math.max(1,+m[1])*1000)}f.srcdoc=WJS+b})}
+const webClose=()=>{$('#web').hidden=true;webN++;clearTimeout(webT);$('#webF').srcdoc=''};
+addEventListener('message',e=>{const f=$('#webF');if(!f||e.source!==f.contentWindow||!e.data)return;const d=e.data;if(typeof d.bw==='string'){const p=webPath(d.bw);if(p)webOpen(p);else{$('#webM').hidden=false;$('#webM').textContent='ほかのサイトは、ここでは開けません。'}}else if(typeof d.bf==='string'){const p=webPath(d.bf);if(p)webGet(p,r=>f.contentWindow&&f.contentWindow.postMessage({bn:d.n,body:r.body||'',code:r.code||504},'*'))}});
+$('#webX').onclick=webClose;$('#webR').onclick=()=>webOpen(webU);$('#webB').onclick=()=>webOpen('/');
+function simulate(dt){if(dt){envStep(dt);stepCode(dt)}const M=mcuC(),env={press:S.press,lux:lamp,tc:ENV.t,io:S.writing?{}:ioOf(prog),mv:S.mv},caps=S.comps.some(c=>c.k==='cap'),cs=simC();
  if((!batC()||!batC().a||!batC().b)&&!(M&&M.usb)){S.sim={q:{},j:{}};S.r=Circuit.solve(cs,env);shortT=0;S.short=false}
  else if(caps&&dt){const n=Math.ceil(dt/.004);for(let i=0;i<n;i++)S.r=Circuit.solve(cs,{...env,dt:dt/n,st:S.sim})}
  else S.r=Circuit.solve(cs,caps?{...env,dt:1e-6,st:S.sim}:{...env,st:S.sim});
- if(!dt)return;moveSv(cs,dt);
+ olDraw();webUi();if(prog&&prog.rt&&prog.rt.clock&&prog.rt.wifi===3)S.x.clk=true;if(!dt)return;moveSv(cs,dt);
  shortT=S.r.ib>1?shortT+dt:0;S.short=shortT>.25;let li=0,sig='',lit=0,onN=0;
  for(const g of partsG.children){const u=g.userData,c=u.c;if(!c||!u.glow||c.burnt)continue;const i=S.r.i[c.id]||0,t=i>3e-5?Math.min(Math.sqrt(i/.02),1.6):0;u.q+=(t-u.q)*Math.min(1,dt*40);const q=u.q<.01?0:u.q;
   u.lens.emissiveIntensity=.12+q*1.05;u.lens.toneMapped=q<.02;u.lens.opacity=.82+Math.min(q,1)*.14;u.glow.material.opacity=q?Math.min(.12+q*.85,1):0;u.glow.scale.setScalar(1.2+q*3.8);
@@ -150,15 +203,17 @@ function simulate(dt){if(dt)stepCode(dt);const M=mcuC(),env={press:S.press,lux:l
   if(i>Circuit.SEE)lit++;if(i>Circuit.LIT)onN++;sig+=i>.002?1:0;
   hot[c.id]=i>Circuit.BURN?(hot[c.id]||0)+dt:0;if(hot[c.id]>.45){c.burnt=true;puff(c);setTimeout(sync)}}
  for(;li<3;li++)glows[li].intensity=0;
- S.x.run=!!(prog&&!prog.err&&!S.writing);S.over=(S.r.peak||0)>.04?(S.over||0)+dt:0;
+ S.x.run=!!(prog&&!prog.err&&!S.writing);S.over=(S.r.peak||0)>(isX(M)?.005:isE(M)?.025:.04)?(S.over||0)+dt:0;
  {const i=Math.max(0,...S.comps.filter(c=>c.k==='led').map(c=>S.r.i[c.id]||0)),o=i>Circuit.LIT;if(S.prevOn!==undefined&&o!==S.prevOn)S.x.tog=(S.x.tog||0)+1;S.prevOn=o;S.lev.add(Math.round(i*2000));S.x.lev=S.lev.size;if(o&&lamp<.3)S.x.darkOn=true;if(!o&&lamp>.8&&S.x.ar)S.x.lightOff=true}
- if(M){const g=partsG.children.find(g=>g.userData.comp===M.id),u=g&&g.userData.mcu,d=prog&&prog.pin[13];if(u){u.on.emissiveIntensity=M.usb?1:0;u.l.emissiveIntensity=S.writing?+(performance.now()%160<80):d&&d.m===1?d.v/255:0}}
- S.x.lit=lit;S.x.on=onN;if(lit)S.x.seen=true;if(lit&&!S.press)S.x.glow=(S.x.glow||0)+dt>0?true:false;if(S.press)S.x.pressed=true;S.x.glow=S.x.glow&&S.x.pressed&&!S.press&&lit>0;
+ if(M){const g=partsG.children.find(g=>g.userData.comp===M.id),u=g&&g.userData.mcu,d=prog&&prog.pin[13];if(u){u.on.emissiveIntensity=M.usb?1:0;u.l.emissiveIntensity=S.writing?+(performance.now()%160<80):d&&d.m===1?isX(M)?1-d.v/255:d.v/255:0}}
+ S.x.lit=lit;S.x.on=onN;if(S.x.web>1&&onN)S.x.webL=true;if(lit)S.x.seen=true;if(lit&&!S.press)S.x.glow=(S.x.glow||0)+dt>0?true:false;if(S.press)S.x.pressed=true;S.x.glow=S.x.glow&&S.x.pressed&&!S.press&&lit>0;
  const L=S.blinkLog||(S.blinkLog=[]),now=performance.now();if((sig==='10'||sig==='01')&&sig!==S.sig){S.sig=sig;L.push(now)}while(L.length&&now-L[0]>12000)L.shift();S.x.blink=L.length}
 
+// 目のLEDを、サーボの羽根といっしょに回す
+function eyeTo(a){Models.HEAD.ang=a;for(const g of partsG.children){const u=g.userData;if(!u.eye)continue;u.eye.rotation.y=(a-90)*Math.PI/180;u.tipAt();if(u.glow)u.glow.position.copy(u.tip)}}
 // サーボ：信号の幅で決まる角度へ、本物と同じくらいの速さ（60度を約0.1秒）で動く
-function moveSv(cs,dt){for(const g of partsG.children){const c=g.userData.c;if(!c||c.k!=='servo'||!g.userData.horn)continue;const q=cs.find(x=>x.id===c.id),s=q?Circuit.servo(cs,S.r,q):{pw:0,pin:'',sig:0},n=s.pin&&prog&&!S.writing?Object.keys(prog.pin).find(n=>Sketch.pinName(+n)===s.pin):null,us=n!=null&&prog.pin[n].sv;
-  s.us=us;s.ok=!!us&&s.pw>3.3&&s.sig>us/20000*5*.5;S.sv[c.id]=s;const a=c.ang??90,t=s.ok?Circuit.SV.deg(us):a,d=t-a;S.mv[c.id]=Math.abs(d)>.6;if(!d)continue;c.ang=a+Math.sign(d)*Math.min(Math.abs(d),600*s.pw/4.8*dt);g.userData.horn.rotation.y=(c.ang-90)*Math.PI/180;
+function moveSv(cs,dt){for(const g of partsG.children){const c=g.userData.c;if(!c||c.k!=='servo'||!g.userData.horn)continue;const q=cs.find(x=>x.id===c.id),s=q?Circuit.servo(cs,S.r,q):{pw:0,pin:'',sig:0},n=s.pin&&prog&&!S.writing?Object.keys(prog.pin).find(n=>pn(n)===s.pin):null,us=n!=null&&prog.pin[n].sv;
+  s.us=us;s.ok=!!us&&s.pw>3.3&&s.sig>us/20000*(prog.v3?3.3:5)*.5;S.sv[c.id]=s;const a=c.ang??90,t=s.ok?Circuit.SV.deg(us):a,d=t-a;S.mv[c.id]=Math.abs(d)>.6;if(!d)continue;c.ang=a+Math.sign(d)*Math.min(Math.abs(d),600*s.pw/4.8*dt);g.userData.horn.rotation.y=(c.ang-90)*Math.PI/180;if(c===svs()[0])eyeTo(c.ang);
   const k=S.x.svR||(S.x.svR=[c.ang,c.ang]);k[0]=Math.min(k[0],c.ang);k[1]=Math.max(k[1],c.ang);S.x.sv=k[1]-k[0];if(S.x.turned){const k=S.x.svT||(S.x.svT=[c.ang,c.ang]);k[0]=Math.min(k[0],c.ang);k[1]=Math.max(k[1],c.ang);S.x.svt=k[1]-k[0]}}}
 // サーボが動かない理由
 function svMsg(){for(const c of svs()){const s=S.sv[c.id],n=tok('c:'+c.id,'サーボ');if(!s||!prog||prog.err||S.writing||!prog.sv)continue;
@@ -172,7 +227,7 @@ function rich(el,s){el.textContent='';for(const t of s.split(/(‹[^›]*›)/))
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ref');if(b)show(b.dataset.k)});
 function show(key){const[t,a,b]=key.split(':'),f={t:performance.now(),nodes:[],pos:null,obj:null};let v='board';wipe(beamG);
  if(t==='u'){if(!SET.dock&&a==='codeB')return openCode(true);if(!SET.dock&&$('#'+a).closest('#dock'))panels({dock:1});if(a==='solderB')return openSolder();const el=$('#'+a);el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');return}
- if(t==='n'){f.nodes=a.split(',');const L=Object.keys(H).filter(h=>f.nodes.includes(node(h)));f.holes=L;f.pos=L.reduce((s,h)=>s.add(H[h]),V(0,0,0)).multiplyScalar(1/L.length);if(L.length<=25)f.pos.copy(H[L[L.length>>1]])}
+ if(t==='n'){f.nodes=a.split(',');const L=Object.keys(H).filter(h=>f.nodes.includes(node(h)));f.holes=L[0][0]==='E'&&!espC()?[]:L;f.pos=L.reduce((s,h)=>s.add(H[h]),V(0,0,0)).multiplyScalar(1/L.length);if(L.length<=25)f.pos.copy(H[L[L.length>>1]])}
  else{let c=t==='c'?comp(+a):t==='k'?S.comps.find(c=>c.k===a):null;
   const chip=document.querySelector(`#parts [data-k="${key}"]`);if(chip){chip.scrollIntoView({block:'nearest',inline:'center'});chip.classList.remove('pulse');void chip.offsetWidth;chip.classList.add('pulse')}
   if(t==='w'){f.obj=partsG.children.find(g=>g.userData.usb);v='hand'}
@@ -188,9 +243,9 @@ function halo(o,c){const u=o.userData,m=glowM(c);
  o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(u.box||o),z=b.getSize(V(0,0,0)).addScalar(o.userData.tool?.6:.16),h=new T.Mesh(new T.BoxGeometry(z.x,z.y,z.z),m);b.getCenter(h.position);h.position.sub(W.position);return h}
 
 // ---- お題と案内 ----
-const under=h=>{const m=mcuC(),q=/^[d-f](\d+)$/.exec(h);if(!m||!q)return false;const d=q[1]-m.a.slice(1);return d>=0&&d<15},allUsed=h=>S.comps.some(c=>pins(c).includes(h))||(S.held&&S.held.a===h)||under(h);
+const under=h=>{const m=mcuC(),q=/^[d-f](\d+)$/.exec(h);if(!m||!q||isE(m))return false;const d=q[1]-m.a.slice(1);return d>=0&&d<mcuW(m)},hid0=(h,cs=S.comps)=>/^([a-j]|B)/.test(h)&&cs.some(c=>{if(c.k!=='oled'||!c.a||!c.d)return false;const x=(H[c.a].x+H[c.d].x)/2,q=H[h],z=H[c.a].z;return Math.abs(q.x-x)<1.36&&q.z>z-.05&&q.z<z+2.5}),allUsed=h=>h[0]==='E'&&!espC()||hid0(h)||S.comps.some(c=>!isE(c)&&pins(c).includes(h))||(S.held&&S.held.a===h)||under(h);
 function hintStep(){const h=S.held;return h?mis().steps.find(s=>s.k===h.k&&(!['res','cap','npn','lead'].includes(h.k)||s.v===h.v)&&!Missions.done(s,S.comps)):null}
-function hints(){if(!SET.guide)return[];const s=hintStep(),h=S.held;if(!s||h.k==='usb')return[];if(h.k==='mcu')return['f'+(+s.h[0].slice(1)+7)];if(FOOT[h.k])return s.h;if(h.k==='lead')return[s.h[0]];const t=h.a?(node(h.a)===node(s.h[1])?s.h[0]:s.h[1]):s.h[0];return allUsed(t)?[]:[t]}
+function hints(){if(!SET.guide)return[];const s=hintStep(),h=S.held;if(!s||h.k==='usb')return[];if(holdE())return[];if(h.k==='mcu')return['f'+(+s.h[0].slice(1)+(mcuW(h)>>1))];if(FOOT[h.k])return s.h;if(h.k==='lead')return[s.h[0]];const t=h.a?(node(h.a)===node(s.h[1])?s.h[0]:s.h[1]):s.h[0];return allUsed(t)?[]:[t]}
 const LEG={res:['片方の足','もう片方の足'],ldr:['片方の足','もう片方の足'],led:['長い足（＋）','短い足（−）'],cap:['長い足（＋）','帯のある側の足（−）'],wire:['片方の先','もう片方の先']};
 let last={},uiT=0;
 function msg(o){const k=JSON.stringify(o);if(k===last.msg)return;last.msg=k;rich($('#sayT'),o.t);rich($('#sayS'),o.s||'');$('#say').className=o.c||'';$('#drop').hidden=!o.b;$('#drop').textContent=o.b||'';$('#act2').hidden=!o.b2;$('#act2').textContent=o.b2||'';S.act2=o.b2}
@@ -199,9 +254,10 @@ function status(){if(so)return solStatus();const o=status0();if(!o.b2&&/u:lamp/.
 function status0(){
  const h=S.held,m=mis();
  if(S.note&&performance.now()-S.note.at<(S.note.b2?10000:4500))return{t:S.note.t,s:S.note.s,c:S.note.c,b2:S.note.b2,b:h?'しまう':S.tool==='part'?'箱にしまう':S.tool?'元の場所に戻す':''};
- if(h&&h.k==='usb')return{t:'USBケーブルを、マイコンボードの差し込み口へ',s:'ボードの左はしにある、銀色の四角い口をクリックします。',b:'しまう'};
+ if(h&&h.k==='usb')return{t:'USBケーブルを、マイコンボードの差し込み口へ',s:`ボードの${espC()?'右':'左'}はしにある、銀色の四角い口をクリックします。`,b:'しまう'};
+ if(holdE())return{t:'ESP32を、奥の白い台に置く',s:'幅が広く、ブレッドボードに挿すと、線を挿す穴がほとんど残りません。台に置いて、ジャンパー線でつなぎます。',b:'しまう'};
  if(h){const s=hintStep(),how='穴をクリックで挿す、基板の外をクリックでしまう。ドラッグで視点を回せます。',n=tok(h.k==='lead'||!TRAY.some(p=>p.k===h.k&&(p.v===h.v||h.k==='wire'))?`p:${h.k}:${h.v}`:`p:${h.k}:${h.k==='wire'?0:h.v}`,nm(h.k,h.v)),H1=hints().length?'おすすめは赤い丸の穴。':'';
-  if(FOOT[h.k])return{t:`${n}を挿す場所へ`,s:H1+how+(h.k==='servo'?`線の先は、左から${h.flip?'信号・＋・GND':'GND（茶）・＋（赤）・信号（橙）'}です。`:'')+(h.k==='npn'?`いま左から${h.flip?'B・C・E':'E・C・B'}（Rキーで向きを変更）。`:''),b:'しまう',b2:h.k==='npn'||h.k==='servo'?'向きを変える':''};if(!SET.text)return{t:nm(h.k,h.v)+(h.a?'：もう片方を挿す穴へ':h.k==='led'||h.k==='cap'?'：長い足（＋）を挿す穴へ':'を挿す穴へ'),s:h.a?'':how,b:'しまう'};
+  if(FOOT[h.k])return{t:`${n}を挿す場所へ`,s:H1+how+(h.k==='servo'?`線の先は、左から${h.flip?'信号・＋・GND':'GND（茶）・＋（赤）・信号（橙）'}です。`:'')+(h.k==='npn'?`いま左から${h.flip?'B・C・E':'E・C・B'}（Rキーで向きを変更）。`:h.k==='oled'?'足は、左からGND・VCC・SCL・SDA。奥のほうの列に挿すと、線をつなぎやすくなります。':h.k==='tmp'||h.k==='dht'?`足は、左から${(h.flip?[2,1,0]:[0,1,2]).map(i=>Circuit.LEGS[h.k][i]).join('・')}です。`:''),b:'しまう',b2:FLIP.test(h.k)?'向きを変える':''};if(!SET.text)return{t:nm(h.k,h.v)+(h.a?'：もう片方を挿す穴へ':h.k==='led'||h.k==='cap'?'：長い足（＋）を挿す穴へ':'を挿す穴へ'),s:h.a?'':how,b:'しまう'};
   return{t:h.k==='lead'?`${n}を挿す穴へ`:`${n}の${LEG[h.k][h.a?1:0]}を挿す穴へ`,s:H1+(h.a?'クリックで挿します。':how),b:'しまう'}}
  if(S.tool==='board'){const f=BH.f,n=BH.o&&BH.o.userData.m.n;return{t:!BH.o?bdName()+'を持っています':BH.lid?`${n}には、ふたがのっています`:f.ok?`${n}に入ります`:`${n}には入りません`,s:!BH.o?'印刷したケースの上へ動かします。Escキーで元の場所へ。':BH.lid?'先に、ふたをはずします。Escキーで元の場所へ。':f.ok?'クリックで、ケースに入れます。':fitText(f),c:BH.o&&!f.ok?'bad':'',b:'元の場所に戻す'}}
  if(S.tool==='part'){const n=PH.o.userData.m.n;return{t:PH.snap?`${n}：${PH.snap.n}の真ん中に合いました`:`${n}を持っています`,s:'クリックで置く。Rキーで回す。Escキーで元の場所へ。',b:'箱にしまう',b2:'たおす'}}
@@ -210,25 +266,37 @@ function status0(){
  const un=isP()?left0():[],lv=live(),need=mis().steps.length?!m.steps.some(s=>!Missions.soft(s.k)&&!Missions.done(s,S.comps)):S.comps.length>1;
  if(un.length&&need&&!S.short)return{t:un.length===Solder.joints(S.comps).length?'部品がそろいました。次は、はんだ付け':`まだ付いていない足が、${un.length}か所あります`,s:`${tok('u:solderB','自分で1か所ずつ')}付けることもできます。`,b2:'まとめてはんだ付け'};
  const d=Circuit.diagnose(lv,S.r,{short:S.short,lux:lamp>.5?1:0,io:ioOf(prog)});if(d&&d.c==='bad'&&(SET.check||d.h))return d;
+ if(S.view==='face'&&!S.x.won&&!(prog&&!prog.err&&S.x.run))return{t:'頭をかぶせました',s:'プログラムを書き込むと、目が光って動きます。',b:'頭をはずす'};
+ if(S.over>.4&&espC())return{t:'ESP32のピンに、電気が流れすぎています',s:'1本のピンは20mAくらいまでが目安です。LEDと直列に、330Ωくらいの抵抗を入れよう。',c:'bad'};
+ if(S.over>.4&&isX(mcuC()))return{t:'XIAOのピンに、電気が流れすぎています',s:'XIAOのピンは、1本で数mAまでが目安です。LEDと直列に、330Ω以上の抵抗を入れよう。',c:'bad'};
  if(S.over>.4)return{t:'マイコンのピンに電気が流れすぎています',s:'1本のピンは40mAまで。LEDと直列に抵抗を入れよう。本物ではマイコンがこわれることがあります。',c:'bad'};
  if(prog&&prog.err)return{t:'プログラムが止まりました',s:`${prog.err.line}行目：${prog.err.msg}`,c:'bad',b2:'プログラムを開く'};
- const sm=SET.check&&svMsg();if(sm)return sm;
+ const sm=SET.check&&(svMsg()||devMsg());if(sm)return sm;
  const next=m.steps.find(s=>!Missions.done(s,S.comps));
- if(m.id!=='free'&&m.ok(lv,S.x)){if(!S.done.includes(m.id)){S.done.push(m.id);save();last.mis=''}S.x.won=true}
- if(S.x.won&&S.r.on)return{t:`成功！ ${m.t}`,s:m.why+(isP()?' はんだ付けしてあるので、はずれません。':''),c:'good',b2:'次のチャレンジへ'};
+ if(SET.check&&prog&&!next&&S.flo&&performance.now()-S.flo.t<600)return{t:`${S.flo.n}が、どこにもつながっていません`,s:'つながっていない入力は、まわりの電気をひろって、値がふらつきます。10kΩの抵抗でGNDへつなぐか、プログラムで INPUT_PULLDOWN を使おう。',c:'bad'};
+ if(m.id!=='free'&&m.ok(lv,S.x)){if(!S.done.includes(m.id)){S.done.push(m.id);save();last.mis=''}if(!S.x.won&&m.head)setTimeout(()=>S.x.won&&!S.held&&!S.tool&&view('face'),calm?0:1300);S.x.won=true}
+ if(S.x.won&&S.r.on)return{t:`成功！ ${m.t}`,s:m.why+(isP()?' はんだ付けしてあるので、はずれません。':''),c:'good',b:capB(),b2:'次のチャレンジへ'};
  if(m.id==='pot'&&S.x.on)return{t:'下のつまみを回してみよう',s:'回すと電流が変わり、明るさが変わります。'};
  if(m.id==='mknob'&&!next&&S.x.run)return{t:'下のつまみを回してみよう',s:'回した分だけ、サーボの羽根が動きます。'};
+ if(prog&&!prog.err&&!next&&S.x.run){const W=webOn(),has=k=>S.comps.some(c=>c.k===k),w=WARM();
+  if((m.id==='eweb'||m.id==='eled')&&W)return $('#web').hidden?{t:'ページを開いてみよう',s:'スマホの形の画面が出て、ESP32が作ったページが見られます。',b2:'ページを開く'}:{t:m.id==='eled'?'ページの「つける」を押してみよう':'ESP32に、ページを見に行っています',s:m.id==='eled'?'押すと、ESP32につながったLEDが光ります。':''};
+  if((m.id==='etemp'||m.id==='ethermo')&&!S.x.warm)return{t:w?'温めています…':'温度センサーを、指であたためてみよう',s:'センサーの上で押したままにしても、あたためられます。',b2:w?'':'指であたためる'}
+  if(free()&&W&&$('#web').hidden&&!(d&&d.c==='bad'))return{t:'ESP32のページができています',s:`住所は http://${Dev.NET.ip} です。`,b2:'ページを開く',c:'good'};
+  if(free()&&(has('dht')&&S.x.dht||has('tmp')&&S.x.ar)){const k=has('dht')&&S.x.dht?'dht':'tmp';return{t:`センサーのまわりは、${ENV.t.toFixed(1)}℃${k==='dht'?`・湿度${Math.round(ENV.h)}％`:''}`,s:k==='dht'?'息をふきかけると、温度と湿度が上がります。':'指でつまむと、温度が上がります。',b2:w?'':k==='dht'?'息をふきかける':'指であたためる',c:'good'}}}
  if(S.x.blink>=3)return{t:'点滅しています！',s:'コンデンサや抵抗を替えると、点滅の速さが変わります。',c:'good'};
  if(!SET.text&&m.id!=='free')return SET.check&&d&&!next?d:{t:GOAL[m.id],s:next?(mcuC()&&!mcuC().code?'図面のとおりに組んで、プログラムを書き込もう。':'図面を見て組み立てよう。'):m.id==='night'||m.id==='mnight'?'「部屋の照明」を消して試そう。':'',b2:next&&next.k==='prog'?'プログラムを開く':next&&!SET.pin?'図面を見る':''};
- if(next&&next.k==='prog')return{t:'次は：'+Missions.text(next),s:'パソコンの画面で、赤い「書き込む」を押します。',b2:'プログラムを開く'};
+ if(next&&next.k==='prog')return{t:'次は：'+Missions.text(next),s:$('#code').hidden||!bOn?'パソコンの画面で、赤い「書き込む」を押します。':'右でブロックを並べて、赤い「書き込む」を押します。',b2:$('#code').hidden?'プログラムを開く':''};
  if(next&&next.k==='usb')return{t:'次は：'+Missions.text(next),s:'左の机のパソコンから来ている線です。先をクリックして持ちます。',b2:'USBケーブルを持つ'};
+ if((m.id==='ebtn'||m.id==='eser')&&!next&&S.x.run)return{t:'押しボタンを押してみよう',s:m.id==='ebtn'?'押している間だけ、LEDが光ります。':'押すたびに、プログラム画面の下に、回数が出ます。',b2:m.id==='eser'&&$('#code').hidden?'プログラムを開く':''};
  if(m.id==='mbtn'&&!next&&S.x.run)return{t:'押しボタンを押してみよう',s:'押すたびに、LEDがついたり消えたりします。'};
  if(m.id==='mnight'&&!next&&S.x.run)return{t:'部屋の照明を消してみよう',b2:'部屋の照明',s:'暗くなると、LEDがつきます。もう一度つけると消えます。'};
- if(free()&&prog&&!prog.err&&svs().some(c=>S.sv[c.id]&&S.sv[c.id].ok)&&!(d&&d.c==='bad'))return{t:'サーボが動いています（'+svs().map(c=>Math.round(c.ang??90)+'°').join('・')+'）',s:'プログラムの角度の数字を変えると、動きが変わります。',c:'good'};
+ if(free()&&prog&&!prog.err&&svs().some(c=>S.sv[c.id]&&S.sv[c.id].ok)&&!(d&&d.c==='bad'))return{t:'サーボが動いています（'+svs().map(c=>Math.round(c.ang??90)+'°').join('・')+'）',s:'プログラムの角度の数字を変えると、動きが変わります。',c:'good',b:capB()};
  if((S.comps.some(c=>c.k==='npn')||m.mcu)&&next&&m.id!=='free')return{t:'次は：'+Missions.text(next),s:'色のついた言葉をクリックすると、その場所が光ります。'};
  if(d&&SET.check)return d;
  if(next)return{t:'次は：'+Missions.text(next),s:'部品をクリックして持ちます。色のついた言葉をクリックすると場所が光ります。'};
+ if(!free()&&S.x.run&&prog&&!prog.err)return{t:prog.rt.clock&&!S.x.clk?'時刻を調べています…':'プログラムが動いています',s:'少し待って、部品のようすを見てみよう。'};
  return{t:'自由に組んでみよう',s:'部品をクリックして持ち、穴をクリックして挿します。'}}
+const capB=()=>S.view==='face'?'頭をはずす':capOk()?'頭をかぶせる':'';
 function ui(force){uiT=performance.now();
  const m=mis(),dn=m.steps.map(s=>Missions.done(s,S.comps)),now=dn.indexOf(false),k=S.mid+dn+S.all+S.done;
  if(k!==last.steps){last.steps=k;const ol=$('#steps');ol.textContent='';m.steps.forEach((s,i)=>{const li=document.createElement('li');li.className=dn[i]?'ok':i===now?'now':'';rich(li,Missions.text(s));ol.append(li)});if(!m.steps.length){const li=document.createElement('li');li.className='now';li.textContent='好きな部品で、好きな回路を試せます。';ol.append(li)}
@@ -238,58 +306,59 @@ function ui(force){uiT=performance.now();
  $('#demo').hidden=!m.steps.length;$('#demo').textContent=S.auto?'止める':'お手本';$('#memo').classList.toggle('quiet',!SET.text&&!!m.steps.length);$('#codeB').hidden=!m.mcu&&!free()&&!mcuC()&&!(S.held&&S.held.k==='mcu');if(!$('#code').hidden)codeUi();$('#undo').disabled=!S.hist.length;
  const pot=S.comps.find(c=>c.k==='pot');$('#knobW').hidden=!pot||!!S.held;if(pot&&document.activeElement!==$('#knob'))$('#knob').value=Math.round((pot.p??.5)*100);
  msg(status())}
-const chip=p=>({res:'#d9bd8b',led:(Circuit.LEDS[p.v]||{}).hex,wire:'#2f8f3e',lead:p.v==='a'?'#e23b2e':'#000;box-shadow:0 0 0 1.5px #888',npn:'#0d0d0f;box-shadow:0 0 0 1.5px #888',pot:'#2458c0',btn:'#e23b2e',cap:'#3a559e',ldr:'#d9b06a',servo:'#2358c8',mcu:'#1b6fb0'})[p.k];
+const chip=p=>({res:'#d9bd8b',led:(Circuit.LEDS[p.v]||{}).hex,wire:'#2f8f3e',lead:p.v==='a'?'#e23b2e':'#000;box-shadow:0 0 0 1.5px #888',npn:'#0d0d0f;box-shadow:0 0 0 1.5px #888',pot:'#2458c0',btn:'#e23b2e',cap:'#3a559e',ldr:'#d9b06a',servo:'#2358c8',oled:'#12397a;box-shadow:inset 0 0 0 3px #05070a',tmp:'#0d0d0f;box-shadow:0 0 0 1.5px #888',dht:'#4fa3d8',mcu:p.v?'#0d0d0f;box-shadow:0 0 0 1.5px #888':'#1b6fb0'})[p.k];
 
 // ---- 手に持つ・挿す・しまう ----
 const HOLD={res:[V(-.8,-.75,.1),V(.6,-.75,0)],led:[V(-.13,-2,0),V(.13,-2,0)],ldr:[V(-.13,-1.6,0),V(.13,-1.6,0)],cap:[V(-.13,-1,0),V(.13,-1,0)],wire:[V(0,-.3,0),V(1.9,-2.2,1.4)],lead:[V(0,-.45,0)],usb:[V(.9,-1.1,0)]};
-const GY={usb:.75,res:.85,led:1.95,ldr:1.6,cap:1,wire:.5,npn:.75,btn:.45,pot:1,mcu:.75,servo:1.5};
+const GY={usb:.75,res:.85,led:1.95,ldr:1.6,cap:1,wire:.5,npn:.75,btn:.45,pot:1,mcu:.75,servo:1.5,oled:.7,tmp:.75,dht:2.4};
 const setPose=p=>{S.pose=p;handR.pinch.visible=p==='pinch';handR.grab.visible=p==='grab'};
 const fetchFrom=p=>{handR.from=p.clone();handR.t0=performance.now()};
 const tipOff=()=>$('#tip').style.display='none';
 function putTool(){const id=S.tool;if(!id)return;if(id==='part')return mBack();if(id==='board')return bBack();S.tool=null;const o=toolObj[id];if(id==='tester')wipe(handR.pinch.userData.hold);else sc.add(o);o.position.copy(o.userData.home[0]);o.quaternion.copy(o.userData.home[1]);o.userData.held=false}
 const letGo=()=>{S.held=null;S.hole=null;wipe(handR.pinch.userData.hold);wipe(prev);pk='';tipOff()};
 function drop(){letGo();putTool();setPose('pinch');S.note=null;sync()}
-function take(p,at){if(p.k==='mcu'&&mcuC())return note('マイコンボードは、もう挿してあります','挿してあるボードをクリックすると、はずせます。');if(p.k==='servo'&&svs().length>1)return note('サーボは、2個まで置けます','いらないサーボを、先にはずしてください。');if(p.k==='usb'&&!mcuC())return note('先に、マイコンボードを基板に挿そう','USBケーブルは、そのあとでつなぎます。');if(far())view('hand');letGo();putTool();S.note=null;setPose('pinch');S.held={k:p.k,v:p.k==='wire'?p.v||COL[S.nid%4]:p.v,flip:p.flip,p:p.p,code:p.code,ang:p.ang,i:p.k==='servo'?svs().length:0};holdMesh();if(at)fetchFrom(at);S.aim=S.aim||V(2,BT+1,2);near();sync()}
+function take(p,at){if(p.k==='mcu'&&mcuC())return note('マイコンボードは、もう使っています','置いてあるボードをクリックすると、はずせます。');if(p.k==='servo'&&svs().length>1)return note('サーボは、2個まで置けます','いらないサーボを、先にはずしてください。');if((p.k==='oled'||p.k==='dht')&&S.comps.some(c=>c.k===p.k))return note(`${nm(p.k)}は、1個まで置けます`,'置いてある物をクリックすると、はずせます。');if(p.k==='usb'&&!mcuC())return note(kindE()?'先に、ESP32を台に置こう':'先に、マイコンボードを基板に挿そう','USBケーブルは、そのあとでつなぎます。');if(far()||S.view==='face')view('hand');letGo();putTool();S.note=null;setPose('pinch');S.held={k:p.k,v:p.k==='wire'?p.v||COL[S.nid%4]:p.v,flip:p.flip,p:p.p,code:p.code,ang:p.ang,i:p.k==='servo'?svs().length:0};holdMesh();if(at)fetchFrom(at);S.aim=S.aim||V(2,BT+1,2);near();sync()}
 function holdMesh(){const g=handR.pinch.userData.hold,h=S.held;wipe(g);if(!h||h.a||FOOT[h.k]||h.k==='usb')return;if(h.k==='lead'){Models.cyl(g,.1,.8,Models.M(h.v==='a'?'#d62a20':'#1c1c1e',.5),0,.05,0);Models.cyl(g,.03,.3,Models.M('#d6d8da',.3,.95),0,-.45,0)}else g.add(Models.part(h,...HOLD[h.k]))}
 function pickTool(id){if(id==='iron')return openSolder();letGo();putTool();S.note=null;const o=toolObj[id];S.tool=id;setPose(o.userData.pose);fetchFrom(o.userData.home[0]);S.aim=S.aim||V(2,BT,2);o.userData.held=true;
  setTimeout(()=>{if(S.tool!==id)return;const g=handR[o.userData.pose].userData.hold;
   if(id==='tester'){g.add(Models.probe());g.children[0].rotation.set(.55,0,0);o.position.set(-15.5,2,-10.5);o.rotation.set(.35,.35,0,'YXZ');Models.setLcd('0.00')}
   else{g.add(o);o.position.set(0,id==='iron'?.6:0,0);o.rotation.set(id==='iron'?.33:0,0,0)}},calm?0:620);
  tipOff();if(goal.d>60)view('hand');sync()}
-function foot(k,hole,f){const m=/^([a-j])(\d+)$/.exec(hole||'');if(!m||(k!=='mcu'&&(m[2]<2||m[2]>29)))return null;const c=+m[2],r=m[1];if(k==='mcu'){let s=Math.max(1,Math.min(16,c-7));const t=SET.guide&&S.held&&hintStep(),g=t&&+t.h[0].slice(1);if(g&&Math.abs(g-s)<3)s=g;return pins({k,a:'g'+s})}if(k==='btn')return['f'+(c-1),'f'+(c+1),'e'+(c-1),'e'+(c+1)];const L=[r+(c-1),r+c,r+(c+1)];return f?L.reverse():L}
+function foot(k,hole,f){if(k==='mcu'&&holdE())return hole==='esp'?['E1']:null;const m=/^([a-j])(\d+)$/.exec(hole||'');if(!m||(k!=='mcu'&&(m[2]<2||m[2]>29)))return null;const c=+m[2],r=m[1];if(k==='mcu'){let s=Math.max(1,Math.min(31-mcuW(S.held||{k,v:0}),c-(mcuW(S.held||{k,v:0})>>1)));const t=SET.guide&&S.held&&hintStep(),g=t&&+t.h[0].slice(1);if(g&&Math.abs(g-s)<3)s=g;return pins({k,a:'g'+s})}if(k==='btn')return['f'+(c-1),'f'+(c+1),'e'+(c-1),'e'+(c+1)];const L=[r+(c-1),r+c,r+(c+1)];if(k==='oled')return c>28?null:[...L,r+(c+2)];return f?L.reverse():L}
 const BUSY=['その穴はもう使っています','1つの穴に挿せるのは1本だけ。同じ列のとなりの穴も、中でつながっています。'];
 // パソコンのUSBケーブル
-const loose=()=>Models.usbTip(null).setY(1.4),usbAt=()=>{const m=mcuC();return m?Models.usbTip(H[m.a]):null},hp=h=>h==='usb'?usbAt():H[h];
+const loose=()=>Models.usbTip(null).setY(1.4),usbAt=()=>{const m=mcuC();return m?tipOf(m):null},hp=h=>h==='usb'?usbAt():h==='esp'?Models.ESPC:H[h],tipOf=m=>isE(m)?Models.espTip():Models.usbTip(H[m.a],isX(m));
 function usbTake(){const m=mcuC();openCode(false);if(m&&m.usb){mark();m.usb=false}take({k:'usb'},m&&!S.held?loose():null)}
 function plug(h){const o=S.held;if(!o)return;
- if(o.k==='usb'){const m=mcuC();if(h!=='usb'||!m)return;handR.dip=performance.now();mark();m.usb=true;letGo();sync();return S.auto?0:note('パソコンとつながりました','ボードの電気もUSBから届きます。緑のランプがつきました。','good','プログラムを開く')}
- if(FOOT[o.k]){const f=foot(o.k,h,o.flip);if(!f)return note('そこには挿せません','a〜jの列の、端から少し内側に挿そう。');if(f.some(allUsed))return note(...BUSY);
-  handR.dip=performance.now();mark();const c={id:S.nid++,k:o.k,v:o.v};if(o.k==='mcu'){if(S.comps.some(q=>pins(q).some(h=>/^[d-f]/.test(h)&&h.slice(1)-f[0].slice(1)>=0&&h.slice(1)-f[0].slice(1)<15))){S.hist.pop();return note('ボードの下に、ほかの部品があります','先に部品をはずすか、場所をずらそう。')}c.a=f[0];if(o.code)c.code=o.code}else f.forEach((x,i)=>c[Circuit.PIN[i]]=x);if(o.k==='pot')c.p=o.p??.5;if(o.k==='servo')c.ang=o.ang??90;S.comps.push(c);letGo();sync();if(o.k==='servo'){svRoom();if(S.view==='board')view('board')}return}
- if(allUsed(h))return note(...BUSY);handR.dip=performance.now();
+ if(o.k==='usb'){const m=mcuC();if(h!=='usb'||!m)return;handR.dip=performance.now();mark();m.usb=true;letGo();sync();return S.auto?0:note('パソコンとつながりました',`ボードの電気もUSBから届きます。${espC()?'赤':'緑'}のランプがつきました。`,'good',free()||mis().mcu?'プログラムを開く':'')}
+ if(h[0]==='E'&&o.k!=='wire')return note('ESP32のピンには、ジャンパー線をつなぎます',o.k==='lead'?'電池の線は、ESP32のピンにはつなぎません。電気は、USBケーブルから届きます。':'部品はブレッドボードに挿して、線でつなごう。');
+ if(FOOT[o.k]){const f=foot(o.k,h,o.flip);if(!f)return holdE()?note('ESP32は、奥の白い台に置きます','ブレッドボードの奥をクリックします。'):note('そこには挿せません','a〜jの列の、端から少し内側に挿そう。');if(!holdE()&&f.some(allUsed))return note(...BUSY);if(o.k==='oled'){const t={k:'oled',a:f[0],b:f[1],c:f[2],d:f[3]};if(S.comps.some(q=>!isE(q)&&(q.k==='mcu'?pins(q):q.k==='bat'?[q.a,q.b].filter(Boolean):pins(q)).some(h=>h[0]!=='E'&&hid0(h,[t]))))return note('画面の下に、ほかの部品や線があります','先にはずすか、画面を挿す場所をずらそう。')}
+  handR.dip=performance.now();mark();const c={id:S.nid++,k:o.k,v:o.v};if(o.k==='mcu'&&o.v==='esp32'){c.a='E1';if(o.code)c.code=o.code}else if(o.k==='mcu'){if(S.comps.some(q=>pins(q).some(h=>/^[d-f]/.test(h)&&h.slice(1)-f[0].slice(1)>=0&&h.slice(1)-f[0].slice(1)<mcuW(c)))){S.hist.pop();return note('ボードの下に、ほかの部品があります','先に部品をはずすか、場所をずらそう。')}c.a=f[0];if(o.code)c.code=o.code}else f.forEach((x,i)=>c[Circuit.PIN[i]]=x);if(o.k==='pot')c.p=o.p??.5;if(o.k==='servo')c.ang=o.ang??90;S.comps.push(c);letGo();sync();if(c.a==='E1'&&S.view==='board')view('board');if(o.k==='servo'){svRoom();if(S.view==='board')view('board')}return}
+ if(hid0(h))return note('そこは、画面の下にかくれています','画面より奥の列の穴を使おう。');if(allUsed(h))return note(...BUSY);handR.dip=performance.now();
  if(o.k==='lead'){mark();let b=batC();if(!b)S.comps.push(b={id:S.nid++,k:'bat',v:0});b[o.v]=h;letGo();return sync()}
  if(!o.a){o.a=h;S.hole=null;holdMesh();return ui()}
  if(o.k==='res'&&H[o.a].distanceTo(H[h])<.5)return note('抵抗を挿すには近すぎます','3つ以上はなれた穴を選ぼう。');
  mark();S.comps.push({id:S.nid++,k:o.k,v:o.v,a:o.a,b:h});letGo();sync()}
 function grab(o){if(so)return;const u=o.userData;if(u.part)return mTake(o);if(u.board)return bTake();if(u.madeBin)return openMade(true);if(u.cell)return openTray(u.cell-1);if(u.sheet)return openSheet(true);if(u.pick)return take(u.pick,u.pick.at);if(u.app)return useApp(u);if(u.tool)return pickTool(u.tool);if(u.usb)return usbTake();if(u.app)return useApp(u);
  if(u.lead){const b=batC(),at=(b&&b[u.lead]?H[b[u.lead]]:Models.LOOSE[u.lead]).clone().setY(1.2);if(b&&b[u.lead]){mark();delete b[u.lead];if(!b.a&&!b.b)S.comps=S.comps.filter(c=>c!==b)}return take({k:'lead',v:u.lead},at)}
- const c=comp(u.comp);if(!c)return;mark();S.comps=S.comps.filter(x=>x!==c);take({k:c.k,v:c.v,p:c.p,code:c.code,ang:c.ang,flip:(c.k==='npn'||c.k==='servo')&&+c.a.slice(1)>+c.c.slice(1)},H[c.a].clone().setY(BT+1))}
+ const c=comp(u.comp);if(!c)return;mark();S.comps=S.comps.filter(x=>x!==c);const ew=isE(c)&&S.comps.some(onE);if(isE(c)){take({k:'mcu',v:'esp32',code:c.code},Models.ESPC.clone().setY(3));if(ew)note('ESP32を持ちました','つながっていたジャンパー線は、はずれました。「元に戻す」で戻せます。');return}take({k:c.k,v:c.v,p:c.p,code:c.code,ang:c.ang,flip:FLIP.test(c.k)&&+c.a.slice(1)>+c.c.slice(1)},H[c.a].clone().setY(BT+1))}
 // サーボを置く場所に印刷した部品があったら、空いている所へ動かす
 function svRoom(){for(const g of partsG.children){if(!g.userData.horn)continue;const b=new T.Box3().setFromObject(g.userData.box);for(const o of[...MADE])if(o!==(BX&&BX.o)&&o.userData.p&&o.position.x+o.userData.half[0]>b.min.x-.4&&o.position.x-o.userData.half[0]<b.max.x+.4&&o.position.z+o.userData.half[2]>b.min.z-.9&&o.position.z-o.userData.half[2]<b.max.z+.9)mFree(o)}if(MADE.length){mMap(null);mSave()}}
 const CUT=['led','res','ldr'];
 function cut(list){if(isP())return note('ユニバーサル基板の足は、裏側で切ります','はんだ付けの画面の「足を切る」を使います。');const L=list.filter(c=>CUT.includes(c.k)&&!c.cut);if(!L.length)return note('切る足がありません','長い足のLED・抵抗・光センサーを切れます。');mark();L.forEach(c=>c.cut=true);handR.dip=performance.now();sync();note(L.length>1?`${L.length}個の足をまとめて切りました`:'余った足を切りました','背が低くなり、足どうしが触れにくくなります。')}
-function turn(){if(PH)return mTurn('r');if(S.held&&(S.held.k==='npn'||S.held.k==='servo')){S.held.flip=!S.held.flip;pk='';ui()}}
+function turn(){if(PH)return mTurn('r');if(S.held&&FLIP.test(S.held.k)){S.held.flip=!S.held.flip;pk='';ui()}}
 function click(e){// 持っていなければ持つ。持っていれば挿す・使う・しまう
  if(SL)return;aimAt(e);if(S.tool==='board')return bPut();if(S.tool==='part')return mPut();if(!S.held&&!S.tool)return hover&&grab(hover);if(S.tool==='nipper'&&hover)return cut([hover.userData.c]);if(S.held&&S.hole)return plug(S.hole);
- if(S.held&&S.held.k==='usb'&&onBoard())return note('ボードの左はしの差し込み口へ','銀色の四角い口をクリックするとつながります。');
- if(onBoard())return S.held&&note('穴の近くをクリックすると挿せます');drop();aimAt(e);if(hover&&hover.userData.pick)grab(hover)}
-const onBoard=()=>S.aim&&Math.abs(S.aim.x)<4.3&&Math.abs(S.aim.z)<2.95;
+ if(S.held&&S.held.k==='usb'&&onBoard())return note(`ボードの${espC()?'右':'左'}はしの差し込み口へ`,'銀色の四角い口をクリックするとつながります。');
+ if(onBoard())return S.held&&(holdE()?plug('a1'):note(S.aim.z<-2.95?'ピンの近くをクリックすると、つなげます':'穴の近くをクリックすると挿せます'));drop();aimAt(e);if(hover&&hover.userData.pick)grab(hover)}
+const onBoard=()=>S.aim&&(Math.abs(S.aim.x)<4.3&&Math.abs(S.aim.z)<2.95||!!espC()&&!!S.held&&Math.abs(S.aim.x-Models.ESPC.x)<3.4&&Math.abs(S.aim.z-Models.ESPC.z-.7)<2.2);
 
 // ---- お題の切り替え・お手本 ----
-function go(id){if(id===S.mid)return;stopDemo();S.ang={};S.sv={};S.mv={};openCode(false);drop();S.boards[S.mid]=plain();S.mid=id;S.comps=(S.boards[id]||[]).map(c=>({...c}));S.nid=Math.max(0,...S.comps.map(c=>c.id))+1;S.hist=[];S.sim={q:{},j:{}};S.x={};S.all=false;S.btnAt=null;setTray();applySet();sync();svRoom();drawPaper();size()}
+function go(id){if(id===S.mid)return;stopDemo();webClose();ENV.t=24;ENV.h=45;ENV.until=0;S.ang={};S.sv={};S.mv={};openCode(false);drop();S.boards[S.mid]=plain();S.mid=id;S.comps=(S.boards[id]||[]).map(c=>({...c}));S.nid=Math.max(0,...S.comps.map(c=>c.id))+1;S.hist=[];S.sim={q:{},j:{}};S.x={};S.all=false;S.btnAt=null;setTray();applySet();sync();svRoom();drawPaper();size()}
 async function demo(){if(S.auto)return stopDemo();drop();if(S.comps.length)mark();S.comps=[];S.x={};const me=S.auto=Date.now(),ok=()=>S.auto===me;sync();view('hand');const st=mis().steps,f=st.length>10?.55:st.length>6?.75:1;await sleep(500);
- const to=async h=>{const p=H[h],a=S.aim.clone(),b=V(p.x,BT,p.z),n=Math.round(20*f);S.hole=null;for(let i=1;i<=n;i++){if(!ok())return;const e=i/n;S.aim=a.clone().lerp(b,e*e*(3-2*e));await sleep(24)}S.hole=h;await sleep(420*f);if(ok())plug(h)};
- for(const s of st){if(!ok())return;const p=PARTS.find(p=>p.k===s.k&&p.v===s.v)||PARTS.find(p=>p.k===s.k);if(p){take({...p,v:s.v},p.at);await sleep(850*f)}if(s.k==='usb'){take({k:'usb'},loose());await sleep(850*f);const a=S.aim.clone(),b=usbAt();for(let i=1;i<=20&&b;i++){if(!ok())return;const e=i/20;S.aim=a.clone().lerp(b,e*e*(3-2*e));await sleep(24)}S.hole='usb';await sleep(450*f);if(ok())plug('usb');await sleep(500*f);continue}if(s.k==='prog'){openCode(true);$('#ed').value=S.code[S.mid]=Sketch.SRC[mis().mcu];codeUi();await sleep(900);if(ok())await flash();continue}
-  for(const h of FOOT[s.k]?[s.k==='mcu'?'f'+(+s.h[0].slice(1)+7):s.k==='btn'?'f'+(+s.h[0].slice(1)+1):s.h[1]]:s.h){if(!ok())return;await to(h);await sleep(330*f)}}
+ const to=async h=>{const p=hp(h),a=S.aim.clone(),b=V(p.x,BT,p.z),n=Math.round(20*f);S.hole=null;for(let i=1;i<=n;i++){if(!ok())return;const e=i/n;S.aim=a.clone().lerp(b,e*e*(3-2*e));await sleep(24)}S.hole=h;await sleep(420*f);if(ok())plug(h)};
+ for(const s of st){if(!ok())return;const p=PARTS.find(p=>p.k===s.k&&p.v===s.v)||PARTS.find(p=>p.k===s.k);if(p){take({...p,v:s.v},p.at);await sleep(850*f)}if(s.k==='usb'){take({k:'usb'},loose());await sleep(850*f);const a=S.aim.clone(),b=usbAt();for(let i=1;i<=20&&b;i++){if(!ok())return;const e=i/20;S.aim=a.clone().lerp(b,e*e*(3-2*e));await sleep(24)}S.hole='usb';await sleep(450*f);if(ok())plug('usb');await sleep(500*f);continue}if(s.k==='prog'){openCode(true);if(SET.blk&&await blkGo(true)){if(!ok())return;Blk.load(null,kindN());blkChange();await sleep(700*f);while(ok()&&Blk.step(mis().mcu))await sleep(650*f);if(!ok())return}else $('#ed').value=S.code[S.mid]=Sketch.SRC[mis().mcu];codeUi();await sleep(900);if(ok())await flash();continue}
+  for(const h of FOOT[s.k]?[s.v==='esp32'?'esp':s.k==='mcu'?'f'+(+s.h[0].slice(1)+(mcuW(s)>>1)):s.k==='btn'?'f'+(+s.h[0].slice(1)+1):s.h[1]]:s.h){if(!ok())return;await to(h);await sleep(330*f)}}
  if(ok()){S.auto=0;S.aim=null;ui()}}
 function stopDemo(){if(!S.auto)return;S.auto=0;drop()}
 
@@ -299,7 +368,8 @@ const toPx=(p,r)=>{tmp.copy(p);tmp.y+=Y0;tmp.project(cam);return[(tmp.x+1)/2*r.w
 function aimAt(e){if(so&&solAim(e))return;lastE={clientX:e.clientX,clientY:e.clientY};const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;mp.set(mx/r.width*2-1,1-my/r.height*2);ray.setFromCamera(mp,cam);
  const p=ray.ray.intersectPlane(pl,V(0,0,0)),probe=S.tool==='tester';if(S.auto)return;S.hole=null;
  if(p&&S.held&&S.held.k==='usb'){const q=usbAt();if(q&&Math.hypot(q.x-p.x,q.z-p.z)<1.7)S.hole='usb'}
- else if(p&&(S.held||probe)){let bd=SET.snap;for(const k in H){const q=H[k],d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;S.hole=k}}}
+ else if(p&&holdE()){const c=Models.ESPC;if(Math.abs(p.x-c.x)<4.2&&p.z<-3&&p.z>c.z-3)S.hole='esp'}
+ else if(p&&(S.held||probe)){let bd=SET.snap;if(espC()){const y=H.E1.y+Y0,t=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-y),V(0,0,0));if(t)for(let i=1;i<39;i++){const q=H['E'+i],d=Math.hypot(q.x-t.x,q.z-t.z);if(d<bd){bd=d;S.hole='E'+i}}}if(!S.hole)for(const k in H){if(k[0]==='E')continue;const q=H[k],d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;S.hole=k}}}
  if(p&&(S.held||S.tool)){p.x=Math.max(-18,Math.min(20,p.x));p.z=Math.max(-10,Math.min(13,p.z));if(S.hole){const q=hp(S.hole);p.x=q.x;p.z=q.z}S.aim=p}
  if(SL){hover=null;S.hole=null;return tipOff()}
  if(S.tool==='board'){hover=null;bAim();tipOff();cv.style.cursor='grabbing';return}
@@ -310,26 +380,26 @@ function aimAt(e){if(so&&solAim(e))return;lastE={clientX:e.clientX,clientY:e.cli
   const hit=ray.intersectObjects([...own,...partsG.children],true)[0],o=hit&&up(hit.object);
   const dir=o&&(o.userData.comp||o.userData.lead)?o:null,b0=batC();let bd=SET.grab;if(dir){hover=dir;bd=5}else if(o&&o.userData.part&&!(BX&&BX.o===o)){hover=o;bd=0}/* まだ挿していない電池の線を優先 */for(const g of partsG.children){const l=g.userData.lead,wt=l&&!(b0&&b0[l])?.35:1;for(const q of g.userData.pts){const[a,b]=toPx(q,r),px=Math.hypot(a-mx,b-my),d=px*wt;if(px<SET.grab&&d<bd){bd=d;hover=g}}}if(!hover)hover=o||null
   if(S.tool&&hover&&!hover.userData.c)hover=null}
- let t='';if(S.hole==='usb')t='USBの差し込み口';else if(S.hole){t=/^[a-j]/.test(S.hole)?`${S.hole.slice(1)}列・${S.hole[0]}`:Circuit.place(node(S.hole));if(probe){const s=(S.r.v[node(S.hole)]||0).toFixed(2);t+=`：${s}V`;Models.setLcd(s)}}
- else if(hover){const u=hover.userData,c=u.c;t=c?nm(c.k,c.v):u.label;if(c){const i=Math.abs(S.r.i[c.id]||0);if(c.k==='servo')t+=`（${Math.round(c.ang??90)}°）`;else if(i>1e-5)t+=`（${Circuit.ma(i)}）`}if(S.tool)t=CUT.includes(c.k)&&!c.cut?t+'の足を切る':t;else if(c&&c.k==='btn')t+='：押す（はずすのは右クリック）'}
+ let t='';if(S.hole==='usb')t='USBの差し込み口';else if(S.hole==='esp')t='ESP32の台';else if(S.hole){t=S.hole[0]==='E'?Circuit.EN[S.hole.slice(1)-1]:/^[a-j]/.test(S.hole)?`${S.hole.slice(1)}列・${S.hole[0]}`:Circuit.place(node(S.hole));if(probe){const s=(S.r.v[node(S.hole)]||0).toFixed(2);t+=`：${s}V`;Models.setLcd(s)}}
+ else if(hover){const u=hover.userData,c=u.c;t=c?nm(c.k,c.v):u.label;if(c){const i=Math.abs(S.r.i[c.id]||0);if(c.k==='servo')t+=`（${Math.round(c.ang??90)}°）`;else if(c.k==='tmp')t+=`（${ENV.t.toFixed(1)}℃）`;else if(c.k==='dht')t+=`（${ENV.t.toFixed(1)}℃・${Math.round(ENV.h)}％）`;else if(i>1e-5)t+=`（${Circuit.ma(i)}）`}if(S.tool)t=CUT.includes(c.k)&&!c.cut?t+'の足を切る':t;else if(c&&c.k==='btn')t+='：押す（はずすのは右クリック）'}
  const tip=$('#tip');tip.style.display=t?'block':'none';tip.textContent=t;tip.style.left=Math.max(0,Math.min(mx,r.width-tip.offsetWidth-24))+'px';tip.style.top=Math.max(46,my)+'px';cv.style.cursor=hover||S.hole?'pointer':'default'}
 const orbit=(dx,dy)=>{const k=.007*SET.rot;goal.y=cur.y=Math.max(-1.25,Math.min(1.25,cur.y-dx*k));goal.p=cur.p=Math.max(.12,Math.min(1.42,cur.p-dy*k));tipOff()};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});ptr.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);pinch=0;if(ptr.size>1){S.press=0;down={m:'multi'};return}
  if(so)return solDown(e);
  aimAt(e);down={x:e.clientX,y:e.clientY,m:'click',right:e.button===2};if(S.auto){down.m='stop';return}
- const c=hover&&!S.held&&!S.tool&&hover.userData.c;if(c&&c.k==='btn'&&!down.right){down.m='press';S.press=c.id;S.btnAt={id:c.id,t:performance.now()+1e9}}});
+ const c=hover&&!S.held&&!S.tool&&hover.userData.c;down.t=performance.now();if(c&&(c.k==='tmp'||c.k==='dht')&&!down.right)down.warm=c.k;if(c&&c.k==='btn'&&!down.right){down.m='press';S.press=c.id;S.btnAt={id:c.id,t:performance.now()+1e9}}});
 cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o||!down)return aimAt(e);const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;ptr.set(e.pointerId,e);
  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)zoom(pinch/d);pinch=d;return}
  lastE={clientX:e.clientX,clientY:e.clientY};if((down.m==='click'||down.m==='sol')&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.m='orbit';
  if(down.m==='orbit'){if(S.held||S.tool)aimAt(e);orbit(dx,dy);cv.style.cursor='grabbing'}});
 const up=e=>{ptr.delete(e.pointerId);const d=down;if(ptr.size)return;down=null;S.press=0;if(so&&d&&(d.m==='sol'||d.m==='feed'))return solUp(e,d);if(!d||e.type==='pointercancel')return;
- if(d.m==='press'&&S.btnAt)S.btnAt.t=performance.now();if(d.m==='stop')return stopDemo();if(d.m==='orbit')return aimAt(e);if(d.m==='click')click(e)};
+ if(d.m==='press'&&S.btnAt)S.btnAt.t=performance.now();if(d.m==='stop')return stopDemo();if(d.m==='orbit')return aimAt(e);if(d.m==='click'){if(d.warm&&performance.now()-d.t>350)return ui();click(e)}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{tipOff();if(!down)hover=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();const u=e.deltaMode===1?e.deltaY*30:e.deltaY,d=Math.max(-160,Math.min(160,u))*(e.ctrlKey?.014:.0032)*SET.zoom;aimAt(e);const p=ray.ray.intersectPlane(pl,V(0,0,0));zoom(Math.exp(Math.max(-.6,Math.min(.6,d))),p)},{passive:false});
 let hid=null;// Hキーで隠した物
 function undo(){if(S.auto)return stopDemo();if(PH||BH)return drop();if(!S.hist.length)return;if(S.held||S.tool)drop();S.comps=JSON.parse(S.hist.pop());S.note=null;sync()}
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#sheet').hidden)return openSheet(false);if(!$('#shop').hidden)return openShop(false);if(!$('#made').hidden)return openMade(false);if(!$('#tray').hidden)return openTray(null);if(!$('#chal').hidden)return openChal(false);if(!$('#menu').hidden){openMenu(false);return $('#menuB').focus({preventScroll:true})}}if(!$('#chal').hidden||!$('#made').hidden||!$('#tray').hidden||!$('#sheet').hidden||!$('#shop').hidden||(e.target.matches('input,select,textarea')&&e.key!=='Escape'))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#bkW,#cmode'))return;if(e.key==='Escape'){if(!$('#sheet').hidden)return openSheet(false);if(!$('#shop').hidden)return openShop(false);if(!$('#head').hidden)return openHead(false);if(!$('#made').hidden)return openMade(false);if(!$('#tray').hidden)return openTray(null);if(!$('#chal').hidden)return openChal(false);if(!$('#menu').hidden){openMenu(false);return $('#menuB').focus({preventScroll:true})}}if(!$('#chal').hidden||!$('#made').hidden||!$('#tray').hidden||!$('#sheet').hidden||!$('#shop').hidden||(e.target.matches('input,select,textarea')&&e.key!=='Escape'))return;const k=e.key.toLowerCase();
  if(so){if(k==='escape')so.cur?lift():closeSolder();else if(k===' '&&!e.target.closest('button')){e.preventDefault();if(so.cur&&!so.auto)so.feed=true}return}
  if(k==='escape'){if(!$('#set').hidden)return openSet(false);if(atPc())return view('hand');S.auto?stopDemo():drop()}
  else if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();undo()}else if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
@@ -342,8 +412,8 @@ addEventListener('keyup',e=>{if(e.key===' '){S.press=0;if(so)so.feed=false}});ad
 // ---- ボタン・設定 ----
 {const find=b=>PARTS.find(p=>p.key===b.dataset.k),lead=p=>{if(p.k==='lead'){const g=leads.find(g=>g.userData.lead===p.v);if(g)return grab(g)}take(p,p.at)};
 $('#parts').addEventListener('click',e=>{if(e.target.id==='more'){S.all=!S.all;return ui()}const b=e.target.closest('[data-k]');if(!b)return;stopDemo();lead(find(b));b.blur()})}
-$('#drop').onclick=()=>S.auto?stopDemo():S.tool==='part'?mStow():drop();$('#undo').onclick=undo;$('#demo').onclick=demo;
-const ACT={'部品を選ぶ':()=>openTray(SET.tray.indexOf(''),pickW),'向きを変える':turn,'基板を入れる':()=>boardInto(lastO),'たおす':()=>mTurn('f'),'まとめて切る':()=>cut(S.comps),'次のチャレンジへ':()=>{const n=Missions.ORDER[Missions.ORDER.indexOf(S.mid)+1];n?go(n):openChal(true)},'図面を見る':()=>{openCode(false);setPin(true)},'プログラムを開く':()=>openCode(true),'USBケーブルを持つ':usbTake,'部屋の照明':()=>$('#lamp').click(),'作業マットへ':()=>view('hand'),'ボタンをはずす':()=>{const g=partsG.children.find(g=>g.userData.comp===S.btnAt.id);S.btnAt=null;if(g)grab(g)}};
+$('#drop').onclick=()=>S.auto?stopDemo():S.tool==='part'?mStow():!S.held&&!S.tool&&capOk()?view(S.view==='face'?'board':'face'):drop();$('#undo').onclick=undo;$('#demo').onclick=demo;
+const ACT={'ページを開く':()=>webOpen('/'),'指であたためる':()=>heat('tmp'),'息をふきかける':()=>heat('dht'),'部品を選ぶ':()=>openTray(SET.tray.indexOf(''),pickW),'向きを変える':turn,'基板を入れる':()=>boardInto(lastO),'たおす':()=>mTurn('f'),'まとめて切る':()=>cut(S.comps),'次のチャレンジへ':()=>{const n=Missions.ORDER[Missions.ORDER.indexOf(S.mid)+1];n?go(n):openChal(true)},'図面を見る':()=>{openCode(false);setPin(true)},'プログラムを開く':()=>openCode(true),'USBケーブルを持つ':usbTake,'部屋の照明':()=>$('#lamp').click(),'作業マットへ':()=>view('hand'),'ボタンをはずす':()=>{const g=partsG.children.find(g=>g.userData.comp===S.btnAt.id);S.btnAt=null;if(g)grab(g)}};
 $('#act2').onclick=()=>ACT[S.act2]&&ACT[S.act2]();
 
 // ---- 印刷した部品：箱から出す・持つ・置く・しまう（実寸） ----
@@ -357,7 +427,7 @@ const mAdd=(M,g,on)=>g.traverse(q=>{if(!q.isMesh||!q.visible||on&&q.userData.off
 function mMap(skip){const M=Made.map(-30,-24,30,20,MS,.02),B=matBox;const put=(x0,z0,x1,z1,y)=>{for(let r=Math.floor((z0-M.z0)/MS);r<(z1-M.z0)/MS;r++)for(let c=Math.floor((x0-M.x0)/MS);c<(x1-M.x0)/MS;c++)if(M.a[r*M.w+c]<y)M.a[r*M.w+c]=y};put(B.x0,B.z0,B.x1,B.z1,YM);
  const add=g=>mAdd(M,g);
  if(BX&&BX.o!==skip){const o=BX.o;o.updateMatrixWorld(true);Made.raise(M,o.userData.tri,o.userData.b.matrixWorld)}
- add(isP()?pcbFront:bbMesh);add(partsG);if(trayMcu.visible)add(trayMcu);for(const g of mFix)add(g);
+ add(isP()?pcbFront:bbMesh);add(partsG);if(trayMcu.visible)add(trayMcu);if(espC())add(standG);for(const g of mFix)add(g);
  for(const o of[...MADE].filter(o=>o!==skip&&!(BX&&BX.o===o)&&o.userData.p).sort((a,b)=>a.position.y-b.position.y)){mSettle(o,M);Made.raise(M,o.userData.tri,o.userData.b.matrixWorld)}return M}
 let mFix=[];
 function mY(o,M){o.position.y=0;o.updateMatrixWorld(true);const y=Made.rest(M,o.userData.tri,o.userData.b.matrixWorld);return y<-1e3?.02-o.userData.lo:y}
@@ -390,14 +460,17 @@ $('#madeB').onclick=()=>openMade(true);$('#madeX').onclick=()=>openMade(false);$
 // ---- 基板を持ち上げて、印刷したケースに入れる ----
 // 基板は元の場所を基準に計算しているので、入れたあとはケースごと元の場所へすべらせる
 const YM=.13,bdSize=()=>isP()?[8,5]:[8.3,5.5],bdName=()=>isP()?'ユニバーサル基板':'ブレッドボード';let BX=null,BH=null,SL=null,batM=null;const TR={t:0,b:0,m:0};// BX=入っている状態、BH=基板を持っている、SL=すべらせる途中
-function wAt(x,y,z){W.position.set(x,YM+y,z);Models.OFF.set(x,y,z);if(batM)batM.position.set(Models.BATPOS.x-TR.b-x,-y,Models.BATPOS.z-z)}
+function wAt(x,y,z){W.position.set(x,YM+y,z);Models.OFF.set(x,y,z);Models.espMove(TR.m);if(batM)batM.position.set(Models.BATPOS.x-TR.b-x,-y,Models.BATPOS.z-z)}
 function wires(){for(const g of partsG.children.filter(g=>g.userData.lead||g.userData.usb)){partsG.remove(g);g.traverse(m=>m.geometry&&m.geometry.dispose())}leads=[];const bat=batC(),hl=S.held&&S.held.k==='lead'?S.held.v:'';
  const X=Models.BATPOS.x;Models.BATPOS.x-=TR.b;for(const k of['a','b']){if(hl===k)continue;const h=bat&&bat[k],g=Models.batLead(k==='a',h?H[h]:null);Object.assign(g.userData,{lead:k,label:nm('lead',k)});partsG.add(g);leads.push(g)}Models.BATPOS.x=X;
- const m=mcuC();if((m||mis().mcu)&&!(S.held&&S.held.k==='usb'))partsG.add(Models.usbCable(Models.usbTip(m&&m.usb?H[m.a]:null),m&&m.usb))}
+ const m=mcuC();if((m||mis().mcu)&&!(S.held&&S.held.k==='usb'))partsG.add(Models.usbCable(m&&m.usb?tipOf(m):Models.usbTip(null),m&&m.usb,m&&m.usb&&isE(m)));
+ // 基板だけが動いたとき、ESP32とその線を、机の上の元の場所に描き直す
+ const k=Models.ESPC.toArray().map(v=>v.toFixed(3)).join();if(k!==espK){espK=k;for(const g of[...partsG.children]){const c=g.userData.c;if(!c||!isE(c)&&!onE(c))continue;partsG.remove(g);g.traverse(m=>m.geometry&&m.geometry.dispose());const n=model(c);Object.assign(n.userData,{comp:c.id,c});partsG.add(n)}}}
+let espK='';
 function setLift(l){Y0=YM+l;BT=Models.BT+Y0;wAt(0,l,0);if(!so)pl.constant=-BT}
 // 大きいケースのときは、部品トレイ・電池・マイコンを外へよける
 function room4(o){let t=0,b=0,m=0;Models.SVO.dz=o?Math.max(0,o.position.z+o.userData.half[2]+1-4.4):0;if(o){const u=o.userData,x=o.position.x,z=o.position.z;t=Math.max(0,x+u.half[0]+.5-6.5);b=Math.max(0,-6.4-(x-u.half[0]));m=Math.max(0,-4.5-(z-u.half[2]))}
- const d=t-TR.t;if(d){mFix[0].position.x+=d;for(const p of TRAY)p.at.x+=d;for(const c of mFix[0].children)if(c.userData.mid)c.userData.mid.x+=d}const e=m-TR.m;if(e){trayMcu.position.z-=e;PARTS.find(p=>p.k==='mcu').at.z-=e}TR.t=t;TR.b=b;TR.m=m}
+ const d=t-TR.t;if(d){mFix[0].position.x+=d;for(const p of TRAY)p.at.x+=d;for(const c of mFix[0].children)if(c.userData.mid)c.userData.mid.x+=d}const e=m-TR.m;if(e)for(const v in trayMcus){trayMcus[v].position.z-=e;MCUP[v].at.z-=e}TR.t=t;TR.b=b;TR.m=m;Models.espMove(m)}
 // 部品をのせた基板の高さ（電池とUSBの線は数えない）
 function bdTop(){let y=Models.BT;const b=new T.Box3();for(const g of partsG.children)if(g.userData.c){g.updateMatrixWorld(true);g.traverse(q=>{if(q.isMesh&&!q.userData.off){b.setFromObject(q);y=Math.max(y,b.max.y-W.position.y)}})}return y}
 // 入る向きと場所を求める（結果は、同じ部品・同じ向きなら使い回す）
@@ -414,13 +487,14 @@ function bAim(){const p=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-YM),V(0,0,0
  wAt(q.x,y,q.z);wires();S.aim=V(q.x,BT,q.z)}
 // ケースの中に入った状態にする（ケースの場所は、基板が元の場所に来るように決まる）
 function boxIn(o,f,slide){const u=o.userData,sx=o.position.x+f.x,sz=o.position.z+f.z;mPose(o,{...u.p,r:f.r,x:-f.x,z:-f.z});o.position.y=YM-u.lo;o.updateMatrixWorld(true);BX={o,f};room4(o);setLift(f.lift);
- const m=u.b.matrixWorld.clone();m.elements[13]-=YM;const C=Models.CASE,[w]=bdSize(),e=.02;C.on=true;C.xo=o.position.x-u.half[0];C.xi=-w/2;C.rim=f.top-f.lift;const hz=(z,y,r)=>{const h=Made.hole(u.tri,m,-w/2+e,f.top,z,y,r);return h&&{y:h.y-f.lift,z:h.z}},M=mcuC(),t=M?Models.usbTip(H[M.a]):V(0,1.7,0);
+ const m=u.b.matrixWorld.clone();m.elements[13]-=YM;const C=Models.CASE,[w]=bdSize(),e=.02;C.on=true;C.xo=o.position.x-u.half[0];C.xi=-w/2;C.rim=f.top-f.lift;const hz=(z,y,r)=>{const h=Made.hole(u.tri,m,-w/2+e,f.top,z,y,r);return h&&{y:h.y-f.lift,z:h.z}},M=mcuC(),t=M&&!isE(M)?tipOf(M):V(0,1.7,0);
  C.a=hz(-1,1.4+f.lift,.1);C.b=C.a&&(hz(C.a.z+.22,C.a.y+f.lift,.1)||C.a);C.usb=hz(t.z,t.y+f.lift,.18);
+ C.zb=o.position.z-u.half[2];C.es=null;if(isE(M)){const h=Made.holeB(u.tri,m,-bdSize()[1]/2+e,f.top,0,1.5+f.lift,.22);if(h)C.es={x:-h.z,y:h.y-f.lift}}
  C.zi=bdSize()[1]/2;C.zo=o.position.z+u.half[2];C.sv=null;{const s=svs()[0],h=s&&Made.holeF(u.tri,m,C.zi-e,f.top,H[s.b].x,1.6+f.lift,.22);if(h)C.sv={x:h.z,y:h.y-f.lift}}
  for(const k of[...MADE])if(k!==o&&(slide||k.position.y+k.userData.lo<YM+f.top-.6)&&Math.abs(k.position.x-o.position.x)<k.userData.half[0]+u.half[0]&&Math.abs(k.position.z-o.position.z)<k.userData.half[2]+u.half[2])mFree(k);
  if(slide&&!calm&&Math.hypot(sx,sz)>.05)SL={t:performance.now(),x:sx,z:sz,p:o.position.clone()};sync();mMap(null);mSave()}
 function unbox(){const o=BX&&BX.o;BX=null;SL=null;Models.CASE.on=false;room4(null);setLift(0);return o}
-function boxMsg(f){const[a,b]=f.gap,t=Math.max(0,bdTop()+f.lift-f.top),C=Models.CASE,s=Math.min(a,b)<.05?`すきまが${(Math.min(a,b)*10).toFixed(1)}mmしかありません。本物は少しふくらむので、内側をあと1mm広げると安心です。`:`すきまは、横${mm(a)}・奥行き${mm(b)}です。${t>.05?`部品は、かべより${mm(t)}高く出ています。`:C.a&&batC()?'電池の線は、かべの穴を通りました。':C.sv&&svs().length?'サーボの線は、手前のかべの穴を通りました。':C.usb&&mcuC()?'USBケーブルは、かべの穴を通ります。':''}`;note('基板が、ケースに入りました！',s,'good')}
+function boxMsg(f){const[a,b]=f.gap,t=Math.max(0,bdTop()+f.lift-f.top),C=Models.CASE,s=Math.min(a,b)<.05?`すきまが${(Math.min(a,b)*10).toFixed(1)}mmしかありません。本物は少しふくらむので、内側をあと1mm広げると安心です。`:`すきまは、横${mm(a)}・奥行き${mm(b)}です。${t>.05?`部品は、かべより${mm(t)}高く出ています。`:C.a&&batC()?'電池の線は、かべの穴を通りました。':C.sv&&svs().length?'サーボの線は、手前のかべの穴を通りました。':C.es?'ESP32への線は、奥のかべの穴を通ります。':C.usb&&mcuC()?'USBケーブルは、かべの穴を通ります。':''}`;note('基板が、ケースに入りました！',s,'good')}
 function bPut(){const h=BH;if(!h)return;if(h.lid)return note('先に、上の部品をはずそう',`${h.lid.userData.m.n}が、ふたになっています。`);if(h.o&&!h.f.ok)return note('このケースには、入りません',fitText(h.f),'bad');
  BH=null;S.tool=null;tipOff();handR.dip=performance.now();if(h.o){boxIn(h.o,h.f,true);return boxMsg(h.f)}
  wAt(0,0,0);home(h);sync();note('基板を、元の場所に戻しました','ケースに入れるときは、ケースの上でクリックします。')}
@@ -429,7 +503,7 @@ function home(h){if(h.from&&!h.back)mFree(h.from);mMap(null);mSave()}
 function bBack(){const h=BH;if(!h)return;BH=null;S.tool=null;if(h.turn)mPose(...h.turn);wAt(0,0,0);if(h.from&&MADE.includes(h.from))boxIn(h.from,fitOf(h.from));else{mMap(null);mSave()}}
 function boardInto(o){if(!o||BX&&BX.o===o)return;if(S.view==='desk'||atPc())view('hand');stopDemo();drop();const f=fitOf(o),l=f.cup&&topOf(o);if(l)return note('先に、上の部品をはずそう',`${l.userData.m.n}が、ふたになっています。`);if(!f.ok)return note('このケースには、入りません',fitText(f),'bad');if(BX){const b=unbox();mFree(b)}boxIn(o,f,true);boxMsg(f)}
 // 今の基板に合うケースとふたを設計して、3D設計の机で開く
-function autoCase(){const[w,d]=bdSize(),m=mcuC(),t=m&&Models.usbTip(H[m.a]);let p;try{p=AutoCase.save({w:w*10,d:d*10,top:bdTop()*10+(svs().length?5:0),bat:!!batC()||!m,sv:svs().length?H[svs()[0].b].x*10:null,usb:t&&{z:t.z*10,y:t.y*10}})}catch(e){openMade(false);return note('ケースの設計を保存できませんでした','ゲームの中のパソコンがいっぱいです。「ファイル」で、いらない物を削除してください。','bad')}save();location.href='cad.html#'+encodeURIComponent(p)}
+function autoCase(){const[w,d]=bdSize(),m=mcuC(),t=m&&!isE(m)&&tipOf(m);let p;try{p=AutoCase.save({w:w*10,d:d*10,top:bdTop()*10+(svs().length?5:0),bat:!!batC()||!m,sv:svs().length?H[svs()[0].b].x*10:null,usb:t&&{z:t.z*10,y:t.y*10},es:isE(m)?0:null})}catch(e){openMade(false);return note('ケースの設計を保存できませんでした','ゲームの中のパソコンがいっぱいです。「ファイル」で、いらない物を削除してください。','bad')}save();location.href='cad.html#'+encodeURIComponent(p)}
 // 基板の種類が変わったとき、まだ入るか調べ直す
 function reBox(){if(!BX)return;const o=BX.o,f=fitOf(o);unbox();if(f.ok){boxIn(o,f);return false}mFree(o);mMap(null);mSave();sync();note('基板を、ケースから出しました',bdName()+'は、このケースには入りません。'+fitText(f));return true}
 let clr=false;function clear3(now){// 手を使う間は、ケースと、その上の物を透かす
@@ -440,7 +514,7 @@ let clr=false;function clear3(now){// 手を使う間は、ケースと、その
 const partsNow=()=>S.comps.flatMap(c=>c.k==='bat'?['a','b'].filter(k=>c[k]).map(k=>({k:'lead',v:k,h:[c[k]]})):[{k:c.k,v:c.v,h:c.k==='mcu'?[c.a]:pins(c)}]);
 const sheetSvg=k=>k==='schematic'&&Diagram.schematic(S.mid)||Diagram.wiring(mis().steps.length?mis().steps:partsNow());
 let paperN=0;function drawPaper(){const n=++paperN,x=paper.x,i=new Image(),done=()=>{if(n!==paperN)return;x.fillStyle='#fdfcf6';x.fillRect(0,0,1480,1044);x.fillStyle='#222';x.font='900 54px "Zen Maru Gothic","Segoe UI","Yu Gothic UI",sans-serif';x.fillText(mis().t,60,92);x.fillRect(60,118,1360,4);if(i.width){const s=Math.min(1380/i.width,860/i.height);x.drawImage(i,740-i.width*s/2,150+(860-i.height*s)/2,i.width*s,i.height*s)}paper.t.needsUpdate=true};i.onload=i.onerror=done;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sheetSvg(SET.sheet))}
-const SYMB={res:'抵抗：ギザギザの線。電流をおさえる。',led:'LED：三角に棒。三角の先が−（短い足）の側。外向きの矢印は光を表す。',cap:'電解コンデンサ：2本の線。＋の印がある側が長い足。',btn:'押しボタン：離れた2つの丸。押すとつながる。',npn:'トランジスタ：丸の中に矢印。左の横線がB、矢印の足がE、残りがC。',pot:'可変抵抗：ギザギザに斜めの矢印。',ldr:'光センサー：丸の中にギザギザ、外から光の矢印。',lead:'電池：長短の線の組。長い線の側が＋。',mcu:'マイコン：四角い箱。まわりの文字がピンの名前。',servo:'サーボモータ：四角い箱にMの丸。信号・＋・−の3本の線がある。'};
+const SYMB={res:'抵抗：ギザギザの線。電流をおさえる。',led:'LED：三角に棒。三角の先が−（短い足）の側。外向きの矢印は光を表す。',cap:'電解コンデンサ：2本の線。＋の印がある側が長い足。',btn:'押しボタン：離れた2つの丸。押すとつながる。',npn:'トランジスタ：丸の中に矢印。左の横線がB、矢印の足がE、残りがC。',pot:'可変抵抗：ギザギザに斜めの矢印。',ldr:'光センサー：丸の中にギザギザ、外から光の矢印。',lead:'電池：長短の線の組。長い線の側が＋。',mcu:'マイコン：四角い箱。まわりの文字がピンの名前。',servo:'サーボモータ：四角い箱にMの丸。信号・＋・−の3本の線がある。',oled:'画面（OLED）：四角い箱。VCC・GND・SDA・SCLの4本の線がある。',tmp:'温度センサー：四角い箱。＋・出力・GNDの3本の足がある。',dht:'温湿度センサー：四角い箱。＋・信号・GNDの3本の足がある。'};
 let lastO=null,sheetK='wiring';function showSheet(k){sheetK=k;const one=!Diagram.schematic(S.mid);if(one)sheetK='wiring';$('#sheetD').innerHTML=sheetSvg(sheetK);$('#sheetT').textContent=mis().t;document.querySelectorAll('#sheet [data-s]').forEach(b=>{b.hidden=one;b.setAttribute('aria-pressed',b.dataset.s===sheetK)});
  const L=$('#sheetL');L.hidden=sheetK!=='schematic';L.lastElementChild.innerHTML=[...new Set(mis().steps.map(s=>s.k))].filter(k=>SYMB[k]).map(k=>`<p>${SYMB[k]}</p>`).join('')+'<p>黒い点は、線どうしがつながっている所。点のない交差はつながっていない。</p>'}
 function openSheet(o){if(o){stopDemo();showSheet(SET.sheet);kiSay(kiInfo())}$('#sheet').hidden=!o;tipOff();if(o)$('#sheetX').focus({preventScroll:true})}
@@ -467,20 +541,38 @@ void loop() {
 
 }
 `;
-const codeNow=()=>S.code[S.mid]??(SET.text||!mis().mcu?Sketch.SRC[mis().mcu||'blink']:EMPTY()),ed=$('#ed');
+const codeNow=()=>S.code[S.mid]??(SET.text||!mis().mcu?Sketch.SRC[mis().mcu||['blink','eblink','xblink'][kindN()]]:EMPTY()),ed=$('#ed');
 const lines=()=>{$('#edN').textContent=ed.value.split('\n').map((_,i)=>i+1).join('\n');$('#edN').scrollTop=ed.scrollTop};
-function codeMsg(){const m=mcuC(),e=prog&&prog.err,t=S.writing?['書き込み中…','']:S.cerr?[`${S.cerr.line}行目：${S.cerr.msg}`,'bad']:e?[`${e.line}行目：${e.msg}`,'bad']:!m?['先に、マイコンボードを基板に挿そう','']:!m.usb?['パソコンとつながっていません。先にUSBケーブルをつなごう','']:!m.code?['まだ何も書き込まれていません','']:m.code===ed.value?['動いています','good']:['書きかえた内容は、まだ書き込まれていません',''];$('#codeM').textContent=t[0];$('#codeM').className=t[1]}
-function codeUi(){codeMsg();const m=mcuC();$('#flash').disabled=!!S.writing;$('#usb').hidden=!m;$('#usb').textContent=m&&m.usb?'USBを抜く':'USBケーブルを持つ';$('#usb').classList.toggle('need',!!m&&!m.usb);$('#conn').textContent=!m?'':m.usb?'USB：マイコンボードとつながっています':'USB：つながっていません';pcUi()}
-function openCode(o){const c=$('#code');if(c.hidden===!o)return;c.hidden=!o;stage.classList.toggle('coding',!!o);if(o){S.note=null;openSet(false);ed.value=codeNow();ed.scrollTop=0;lines();S.cerr=null;codeUi()}size();if(o)view('board')}
-function mark1(n){const L=ed.value.split('\n'),a=L.slice(0,n-1).join('\n').length+(n>1?1:0);ed.focus();ed.setSelectionRange(a,a+(L[n-1]||'').length);ed.scrollTop=Math.max(0,(n-4)*21)}
-async function flash(){const m=mcuC();S.cerr=null;if(!m){codeUi();return note('先に、マイコンボードを基板に挿そう','作業マットの奥にある、青い「マイコンボード」をクリックします。')}
- const src=ed.value,r=Sketch.compile(src);if(!r.ok){S.cerr=r;codeUi();mark1(r.line);return}
+function codeMsg(){const m=mcuC(),e=prog&&prog.err,t=S.writing?['書き込み中…','']:S.cerr?[`${S.cerr.line}行目：${S.cerr.msg}`,'bad']:e?[`${e.line}行目：${e.msg}`,'bad']:!m?[kindE()?'先に、ESP32を台に置こう':'先に、マイコンボードを基板に挿そう','']:!m.usb?['パソコンとつながっていません。先にUSBケーブルをつなごう','']:!m.code?['まだ何も書き込まれていません','']:m.code===ed.value?['動いています','good']:['書きかえた内容は、まだ書き込まれていません',''];$('#codeM').textContent=t[0];$('#codeM').className=t[1];if(bOn){const k=t[1]==='bad'?t[0]:'';if(k!==bErr){bErr=k;blkDraw()}}}
+// 見本は、いま使うマイコンの物だけを出す
+const SMP=[[['blink','チカチカ'],['fade','ふわっと光る'],['button','ボタンで切りかえ'],['night','自動ライト'],['sweep','サーボを左右に'],['knob','つまみでサーボ']],[['eblink','チカチカ'],['efade','ふわっと光る'],['ebtn','ボタンで光らせる'],['eser','押した回数を表示'],['enight','自動ライト'],['eoled','画面に文字'],['eface','ロボットの顔'],['etemp','温度を測る'],['ethermo','温度計'],['edht','温度と湿度'],['eclock','ネットで合わせる時計'],['eweb','スマホで見る温湿度計'],['eled','スマホでLED']],[['xblink','チカチカ'],['xeye','ロボットの目']]];let smpK=-1;
+function codeUi(){codeMsg();const m=mcuC();{const k=kindN();if(k!==smpK){smpK=k;$('#smp').innerHTML='<option value="">見本を読み込む…</option>'+SMP[k].map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+'<option value="new">空から書く</option>'}}$('#flash').disabled=!!S.writing;$('#usb').hidden=!m;$('#usb').textContent=m&&m.usb?'USBを抜く':'USBケーブルを持つ';$('#usb').classList.toggle('need',!!m&&!m.usb);$('#conn').textContent=!m?'':m.usb?'USB：マイコンボードとつながっています':'USB：つながっていません';pcUi()}
+function openCode(o){const c=$('#code');if(c.hidden===!o)return;c.hidden=!o;stage.classList.toggle('coding',!!o);if(o){S.note=null;openSet(false);ed.value=codeNow();ed.scrollTop=0;lines();S.cerr=null;codeUi();blkShow(false);if(SET.blk&&(S.blk[bKey()]||S.code[S.mid]===undefined||!S.code[S.mid].trim()))blkGo();else modeUi()}else{Blk.hide();blkShow(false)}size();if(o)view('board')}
+function mark1(n){if(bOn){blkDraw();return}const L=ed.value.split('\n'),a=L.slice(0,n-1).join('\n').length+(n>1?1:0);ed.focus();ed.setSelectionRange(a,a+(L[n-1]||'').length);ed.scrollTop=Math.max(0,(n-4)*21)}
+async function flash(){const m=mcuC();S.cerr=null;if(!m){codeUi();return kindE()?note('先に、ESP32を台に置こう','作業マットの奥にある、黒い「ESP32」をクリックします。'):note('先に、マイコンボードを基板に挿そう','作業マットの奥にある、'+(kindN()===2?'小さな黒い「XIAO」':'青い「マイコンボード」')+'をクリックします。')}
+ const src=ed.value,r=Sketch.compile(src,m.v);if(!r.ok){S.cerr=r;codeUi();mark1(r.line);return}
  if(!m.usb){codeUi();return note('パソコンとマイコンが、まだつながっていません','プログラムは、USBケーブルを通って届きます。','','USBケーブルを持つ')}S.writing=true;codeUi();await sleep(calm?200:1300);S.writing=false;const q=mcuC();if(!q||q.id!==m.id)return codeUi();mark();q.code=src;prog=null;S.note=null;sync();codeUi()}
 ed.oninput=()=>{S.code[S.mid]=ed.value;S.cerr=null;lines();codeMsg();save()};ed.onscroll=()=>$('#edN').scrollTop=ed.scrollTop;
 ed.onkeydown=e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.oninput()}};
-$('#smp').onchange=e=>{const v=e.target.value;if(!v)return;ed.value=v==='new'?EMPTY():Sketch.SRC[v];ed.oninput();e.target.value=''};
+$('#smp').onchange=e=>{const v=e.target.value;if(!v)return;if(bOn){e.target.value='';Blk.load(v==='new'?null:Blk.sample(v),kindN());return blkChange()}ed.value=v==='new'?EMPTY():Sketch.SRC[v];ed.oninput();e.target.value=''};
 $('#flash').onclick=flash;$('#codeB').onclick=()=>openCode($('#code').hidden);$('#codeX').onclick=()=>openCode(false);
 $('#usb').onclick=()=>{const m=mcuC();if(!m)return;if(!m.usb)return usbTake();mark();m.usb=false;sync();codeUi()};
+// ---- ブロックでプログラミング（blocks.js）。置いたブロックの行が、右の本物のプログラムに増える ----
+let bOn=false,bErr='',bAt='',bL=[],bSel=null,bLine=-1,bNew=new Set();const bKey=()=>S.mid+['',':e',':x'][kindN()];
+const modeUi=()=>document.querySelectorAll('#cmode button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===+bOn));
+function blkShow(o){bOn=o;$('#code').classList.toggle('blk',o);stage.classList.toggle('blk-on',o);$('#bkW').hidden=!o;$('#edW').hidden=o;$('#bkA').hidden=true;if(!o)$('#bkH').hidden=true;modeUi()}
+async function blkGo(quiet){const k=bKey();blkShow(true);size();$('#bkE').textContent='ブロックを準備しています…';bL=[];$('#bkC').innerHTML='';
+ try{await Blk.init($('#bk'),{change:blkChange,sel:id=>{bSel=id;bLine=-1;blkDraw()}})}catch(e){if(!$('#code').hidden){blkShow(false);size();$('#codeM').textContent='ブロックを読み込めませんでした。通信を確認して、もう一度「ブロック」を押してください。';$('#codeM').className='bad'}return false}
+ if($('#code').hidden||!bOn||k!==bKey())return false;bAt=k;bSel=null;bLine=-1;Blk.load(S.blk[k],kindN());bL=Blk.gen();bNew.clear();ed.value=bL.map(l=>l.t).join('\n')+'\n';if(S.blk[k])S.code[S.mid]=ed.value;blkDraw();codeUi();return true}
+function blkChange(){if(!bOn)return;const old=new Set(bL.map(l=>l.t.trim()+'|'+l.ids[0])),n=Blk.gen();bNew=new Set(n.filter(l=>l.ids.length&&!old.has(l.t.trim()+'|'+l.ids[0])).map(l=>l));bL=n;const fresh=n.find(l=>bNew.has(l)&&!l.k);if(fresh){bSel=fresh.ids[0];bLine=-1}else if(bSel&&!Blk.ws.getBlockById(bSel))bSel=null;
+ S.blk[bAt]=Blk.save();ed.value=n.map(l=>l.t).join('\n')+'\n';ed.oninput();blkDraw();codeUi()}
+function blkDraw(){if(!bOn)return;const c=$('#bkC'),E=S.cerr||(prog&&prog.err&&mcuC()&&mcuC().code===ed.value?prog.err:null);c.innerHTML='';let to=null;bL.forEach((l,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>';b.append(l.t||' ');const on=bLine>=0?bLine===i:bSel&&l.ids.includes(bSel);if(on)b.className='sel';if(bNew.has(l))b.className+=' new';if(E&&E.line===i+1)b.className='err';if((on||E&&E.line===i+1)&&!to)to=b;b.onclick=()=>{if(!l.ids.length)return;bNew.clear();Blk.pick(l.ids[0]);bSel=l.ids[0];bLine=i;blkDraw()};c.append(b)});bNew.clear();
+ if(to){const y=to.offsetTop-c.offsetTop;if(y<c.scrollTop||y>c.scrollTop+c.clientHeight-24)c.scrollTop=Math.max(0,y-c.clientHeight/2)}
+ const l=bLine>=0?bL[bLine]:null,t=bSel?Blk.why(bSel,l&&l.k):'',lo=Blk.loose();$('#bkE').textContent=t||(lo?`どこにもつながっていないブロックが、${lo}個あります。つながるまで、プログラムには入りません。`:bL.length<6?'左からブロックを選んで、「最初に1回だけ」か「ずっとくり返す」の中へ入れよう。ここに、本物のプログラムの行が増えます。':'ブロックか行をクリックすると、対応する所が光って、意味が出ます。');blkHint()}
+function blkHint(){const e=$('#bkH'),id=mis().mcu,h=bOn&&SET.text&&id&&!S.done.includes(S.mid)&&!S.auto?Blk.hint(id):null;e.hidden=!h;if(!h)return;e.innerHTML='<span></span><button>代わりに置く</button>';const s=e.firstChild,chip=(t,c)=>{const b=document.createElement('b');b.textContent=t;b.style.background=c;return b};if(h.fix)s.append('「'+h.t+'」を、「'+h.to+'」に変えよう');else s.append('次は：',chip(h.n,h.c),`から「${h.t}」を、${h.to}へ`);e.lastChild.textContent=h.fix?'代わりに直す':'代わりに置く';e.lastChild.onclick=()=>Blk.step(id)}
+$('#cmode').onclick=e=>{const m=e.target.dataset.m;if(m===undefined||+m===+bOn)return;stopDemo();const k=bKey();if(+m){const t=ed.value,had=S.code[S.mid]!==undefined&&t.trim()&&t!==EMPTY()&&!Object.values(Sketch.SRC).includes(t),go=()=>{if(had)S.txt[k]={t,g:null};SET.blk=1;applySet();blkGo().then(r=>{if(r){if(had){S.txt[k].g=ed.value}S.code[S.mid]=ed.value;save()}})};if(!had||S.bg===t)return go();
+  const a=$('#bkA');a.hidden=false;a.querySelector('p').textContent=S.blk[k]?'文字で直した所は、ブロックには入りません。前に作ったブロックに戻しますか？':'文字のプログラムは、ブロックに直せません。空のブロックから始めますか？ ブロックを動かすまでは、「文字」に戻すと今のプログラムも戻ります。';const[y,n]=a.querySelectorAll('button');y.textContent=S.blk[k]?'ブロックに戻す':'ブロックで始める';y.onclick=go;n.onclick=()=>a.hidden=true;return}
+ SET.blk=0;applySet();Blk.hide();const x=S.txt[k],g=ed.value;if(x&&x.g===g){ed.value=x.t;delete S.txt[k]}S.bg=ed.value;S.code[S.mid]=ed.value;blkShow(false);lines();S.cerr=null;codeUi();save();size()};
 // ---- パソコンと3Dプリンタの机 ----
 const jobName=()=>{const j=Pc.job();return j?Pc.base(j.name):''};
 function pcUi(){if(!lap)return;const m=mcuC(),c=!$('#code').hidden;lap.show(S.writing?'write':c&&m&&m.usb&&m.code===ed.value?'ok':c?'code':'home',c?ed.value:'');if(!atPc())return;
@@ -499,11 +591,19 @@ const yen=(a,b)=>a===b?a.toLocaleString()+'円':a.toLocaleString()+'〜'+b.toLoc
 function drawShop(){const cur=partsNow(),use=mis().steps.length?mis().steps:cur,p=Shop.plan(use,own,isP());$('#shopT').textContent='現実で作る：'+mis().t;$('#shopC').hidden=!use.length;
  if(!use.length){$('#shopD').innerHTML='<p>まだ部品がありません。基板に部品を挿すと、その回路の買い物リストができます。</p>';return}
  $('#shopD').innerHTML=`<div class="sum"><div><strong>${yen(p.lo,p.hi)}</strong>現実のお店で部品を買うときの目安（送料は別）</div><div><strong>${p.build[0]}〜${p.build[1]}分</strong>組み立ての目安（初めての人）</div>${p.setup?`<div><strong>${p.setup[0]}〜${p.setup[1]}分</strong>パソコンの準備（最初の1回だけ）</div>`:''}</div>
- <table><thead><tr><th>ある</th><th>部品</th><th>数と値段の目安</th><th>探す</th></tr></thead><tbody>${p.L.map(x=>`<tr class="${own.includes(x.id)?'own':''}"><td><input type="checkbox" data-own="${x.id}" aria-label="${x.n}を持っている" ${own.includes(x.id)?'checked':''}></td><td><b>${x.n}</b>${x.s}</td><td>使う数 ${x.c}<br>${x.buy}${x.u} ${yen(x.y[0]*x.buy,x.y[1]*x.buy)}</td><td><a href="${x.ak}" target="_blank" rel="noopener">秋月電子で探す</a> <a href="${x.am}" target="_blank" rel="${p.ad?'sponsored ':''}noopener">Amazonで探す</a></td></tr>`).join('')}</tbody></table>
+ <table><thead><tr><th>ある</th><th>部品</th><th>数と値段の目安</th><th>探す</th></tr></thead><tbody>${p.L.map(x=>`<tr class="${own.includes(x.id)?'own':''}"><td><input type="checkbox" data-own="${x.id}" aria-label="${x.n}を持っている" ${own.includes(x.id)?'checked':''}></td><td><b>${x.n}</b>${x.s}</td><td>使う数 ${x.c}<br>${x.buy}${x.u} ${yen(x.y[0]*x.buy,x.y[1]*x.buy)}</td><td><a href="${x.ak}" target="_blank" rel="noopener">秋月電子で探す</a> <a href="${x.am}" target="_blank" rel="${p.ad?'sponsored ':''}noopener">Amazonで探す</a></td></tr>`).join('')}</tbody></table>${headOn()&&use.some(q=>q.k==='servo')?'<h3>ロボットの頭</h3><p>頭と土台は、3Dプリンタで作ります。上の合計には入っていません。</p><p><button class="hdB add">頭を3Dプリンタで作る</button></p>':''}
  <p>持っている物に印を付けると、合計から引かれます。値段は${p.asof}に主に秋月電子で調べた例です。マイコンボードは、別の店の互換品から純正品までの幅です。買う前に、店のページで値段と在庫を確かめてください。${p.ad?'Amazonのリンクは広告（アフィリエイト）です。':''}</p>
  ${p.solder?`<h3>はんだ付けの道具</h3><p>道具は一度そろえれば、次からも使えます。上の合計には入っていません。</p><table><tbody>${p.solder.map(x=>`<tr><td><b>${x.n}</b>${x.s}</td><td></td><td>${yen(...x.y)}</td><td><a href="${x.ak}" target="_blank" rel="noopener">秋月電子で探す</a> <a href="${x.am}" target="_blank" rel="${p.ad?'sponsored ':''}noopener">Amazonで探す</a></td></tr>`).join('')}</tbody></table><ul><li>こて先は約350℃。金属の部分にはさわらず、使わない間は必ずこて台に置く。</li><li>煙を吸わないように、換気しながら作業する。終わったら手を洗う。</li></ul>`:''}
+ ${p.mcu?`<h3 id="real">本物の${p.esp?'ESP32':p.xi?'XIAO':'マイコンボード'}に、プログラムを書き込む</h3><p>このアプリのプログラムは、本物と同じ書き方です。Arduino IDEに貼り付けて使えます。</p><ol class="gd">${Shop.guide(p.esp,use.some(q=>q.k==='servo'),use.some(q=>q.k==='oled'),use.some(q=>q.k==='dht'),/WiFi\.h/.test(realSrc()),p.xi).map(g=>`<li><b>${g.t}</b>${g.s}${g.u?` <a href="${g.u[1]}" target="_blank" rel="noopener">${g.u[0]}</a>`:''}${g.c?`<code>${g.c}</code><button class="gcp" data-c="${g.c}">この文字をコピー</button>`:''}${g.b?`<br><button class="gcp">今のプログラムをコピー</button> <button class="ino">ファイル（.ino）で保存</button>`:''}</li>`).join('')}</ol>`:''}
  <h3>自分専用の基板を作りたいとき</h3><p>無料の基板設計ソフト「KiCad」（7以降）で開ける、回路図のファイルを保存できます。KiCadで部品の置き場所と線を決めると、製造会社に基板を注文できます。</p><p><button class="kiB">KiCad用に保存</button> <span class="kiS" role="status">${kiInfo()}</span></p>
  <h3>あると便利な道具</h3><ul>${p.tools.map(t=>`<li>${t}</li>`).join('')}</ul><h3>本物で作るときの注意</h3><ul>${p.tips.map(t=>`<li>${t}</li>`).join('')}</ul><textarea id="shopX2" hidden readonly aria-label="買い物リスト"></textarea>`}
+// ---- ロボットの頭を3Dプリンタで作る ----
+function openHead(o){if(o){stopDemo();const D=HeadParts.DIR;$('#headD').innerHTML=`<p>下の5種類を印刷すると、本物のサーボ（SG90）とLEDを入れて組み立てられます。時間と材料は、0.2mmの厚みで印刷したときの目安です。</p>
+ <table><thead><tr><th>部品</th><th>時間</th><th>材料</th><th></th></tr></thead><tbody>${HeadParts.L.map(([k,n,t,g])=>`<tr><td><b>${n.slice(2)}</b>${({shell:'支え（サポート）を付けて印刷する',base:'サーボを、付属のねじで2か所留める',eye:'5mmのLEDを、後ろから差す',ear:'同じ物を2個印刷する',pane:'透明なフィラメントで。ふち（ブリム）を付ける'})[k]}</td><td>${t}</td><td>${g}</td><td><button class="add" data-hp="${D}/${n}.stl">印刷の準備へ</button> <button data-hs="${D}/${n}.stl">パソコンに保存</button></td></tr>`).join('')}</tbody></table>
+ <h3>組み立てる順番</h3><ol class="gd"><li><b>サーボを土台に付ける</b>2本の柱に、サーボの耳をのせてねじで留めます。線は後ろの穴から出します。</li><li><b>羽根をまっすぐ前に向ける</b>プログラムでサーボを90°にしてから、羽根を前向きに差します。手で無理に回すと、中の歯車がこわれることがあります。</li><li><b>目を付ける</b>LEDをホルダーに差し、羽根の上に両面テープで留めます。線は、目が左右に動けるようにゆるめておきます。</li><li><b>窓と耳を付ける</b>透明の窓を頭の内側から貼り、耳の軸を左右の穴に入れます。</li><li><b>頭をかぶせる</b>土台のふちに合わせて、上からのせます。</li></ol>
+ <h3>印刷する前に</h3><ul><li>先に「土台」と「目のホルダー」だけを印刷して、自分のサーボとLEDが入るか確かめます。サーボの大きさは、店によって少しちがいます。</li><li>形を変えたいときは、STLを保存して、使い慣れたソフトで開きます。</li><li>板の部分は1mm高くしてあるので、あとから色を塗り分けやすくなっています。</li></ul>`}$('#head').hidden=!o;tipOff();if(o)$('#headX').focus({preventScroll:true})}
+$('#headX').onclick=()=>openHead(false);$('#head').onclick=e=>{const b=e.target.closest('button');if(e.target===e.currentTarget)return openHead(false);if(!b)return;if(b.dataset.hp)location.href='slicer.html#'+encodeURIComponent(b.dataset.hp);if(b.dataset.hs)Pc.save(Pc.base(b.dataset.hs),Pc.get(b.dataset.hs))};
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.hdB')){openTray(null);openShop(false);openHead(true)}});
 // ---- KiCad：組んだ回路を、回路図のファイルとして保存する ----
 let DL=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>DL=d).catch(()=>{});
 const kiN=()=>S.comps.filter(c=>Circuit.full(c)&&!['wire','bat'].includes(c.k)).length;
@@ -521,6 +621,11 @@ async function kiSave(){if(!kiN())return kiSay(kiInfo());const p=Kicad.project(p
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.kiB'))kiSave()});
 function openShop(o){if(o){stopDemo();drawShop()}$('#shop').hidden=!o;tipOff();if(o)$('#shopX').focus({preventScroll:true})}
 $('#shopB').onclick=()=>openShop(true);$('#shopX').onclick=()=>openShop(false);$('#shop').onclick=e=>{if(e.target===e.currentTarget)openShop(false)};
+// 本物に書き込むためのプログラム：画面で書いている物 → 書き込んだ物 → 見本
+const realSrc=()=>!$('#code').hidden?ed.value:(mcuC()||{}).code||codeNow();
+$('#realB').onclick=()=>{const s=ed.value;if(!mcuC()&&!mis().steps.some(s=>s.k==='mcu')){codeUi();return note('先に、マイコンボードを机に出そう','使うボードに合わせて、書き込み方を案内します。')}S.code[S.mid]=s;save();openShop(true);const h=$('#real');if(h)h.scrollIntoView({block:'start'})};
+$('#shopD').addEventListener('click',async e=>{const b=e.target;if(b.classList.contains('gcp')){const t=b.dataset.c||realSrc(),o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='コピーしました'}catch(x){let a=b.parentNode.querySelector('textarea');if(!a){a=document.createElement('textarea');a.readOnly=true;a.setAttribute('aria-label','コピーする文字');b.parentNode.append(a)}a.value=t;a.focus();a.select();b.textContent='下の文字をコピーしてください'}setTimeout(()=>b.textContent=o,2500)}
+ else if(b.classList.contains('ino')){const n='kairo_'+S.mid+'.ino',t=realSrc();try{if(window.claude){if(!DL)throw 0;await DL.save({filename:n,data:t})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}b.textContent='保存しました：'+n}catch(x){b.textContent='保存できませんでした。コピーを使ってください'}}});
 $('#shop').onchange=e=>{const id=e.target.dataset.own;if(!id)return;own=e.target.checked?[...own,id]:own.filter(x=>x!==id);try{localStorage.setItem('bench-own',JSON.stringify(own))}catch(e){}drawShop();const n=$(`[data-own="${id}"]`);if(n)n.focus({preventScroll:true})};
 $('#shopC').onclick=async()=>{const p=Shop.plan(mis().steps.length?mis().steps:partsNow(),own,isP()),t=`【${mis().t}】買い物リスト\n`+p.L.filter(x=>!own.includes(x.id)).map(x=>`・${x.n} ${x.buy}${x.u}（${yen(x.y[0]*x.buy,x.y[1]*x.buy)}）\n  ${x.ak}`).join('\n')+`\n合計の目安 ${yen(p.lo,p.hi)}（送料は別）`,b=$('#shopC');try{await navigator.clipboard.writeText(t);b.textContent='コピーしました'}catch(e){const a=$('#shopX2');a.hidden=false;a.value=t;a.focus();a.select();b.textContent='下の文字をコピーしてください'}setTimeout(()=>b.textContent='リストをコピー',2500)};
 
@@ -545,7 +650,9 @@ function setOhm(v){const u=v>=1e6?1e6:v>=1e3?1e3:1;$('#ohmU').value=u;$('#ohm').
 const onDesk=s=>SET.tray.includes(s),pic=p=>p.k==='res'?bandSvg(p.v,58):`<i style="background:${chip(p)}"></i>`,pnm=p=>p.k==='res'?OHM(p.v):p.k==='npn'?'トランジスタ'+(Circuit.TR[p.v]||Circuit.TR[0]).m:nm(p.k,p.v);
 function drawOhm(){const r=readOhm(),ok=r>=1&&r<=1e7,v=ok&&Circuit.ohmFix(r),b=$('#ohmB'),on=ok&&onDesk('res:'+v);b.disabled=!ok||on;b.textContent=!ok?'抵抗を追加':on?`抵抗${OHM(v)}は、もう机にあります`:`抵抗${OHM(v)}を追加`;$('#ohmV').innerHTML=ok?bandSvg(v):'';$('#ohmC').textContent=ok?'色の帯：'+Circuit.bands(v).map(x=>x[0]).join('・')+(Math.abs(v-r)>r*1e-6?`（${OHM(v)}にそろえます）`:''):$('#ohm').value.trim()?'1Ω〜10MΩの数字を入れてください。':'数字を入れてください。';
  const n=ok&&!Circuit.isE24(v)?Circuit.nearE24(v):0;$('#ohmN').hidden=!n;if(n){$('#ohmN span').textContent=`本物で作るときの注意：${OHM(v)}の抵抗は、ふつうのお店ではあまり売られていません。${OHM(n)}なら、すぐ買えます。`;$('#ohmE').dataset.v=n;$('#ohmE').textContent=`${OHM(n)}に変える`}}
-function drawTray(){const T0=SET.tray,cnt=T0.filter(Boolean).length,full=cnt>=15;$('#trayG').innerHTML=T0.map((s,i)=>{const p=keyP(s);return`<button data-c="${i}" aria-pressed="${i===tSel}">${p?pic(p)+`<span>${pnm(p)}</span>`:'<span class="e">空き</span>'}</button>`}).join('');
+$('#mcuS').onclick=e=>{const v=e.target.dataset.m;if(!v)return;SET.mcu=MCUP[v]&&v!=='0'?v:0;setTray();applySet();sync();drawTray()};
+$('#headS').onclick=e=>{const v=e.target.dataset.h;if(v===undefined)return;SET.head=+v;applySet();sync();svRoom();if(S.view==='board')view('board');drawTray()};
+function drawTray(){document.querySelectorAll('#mcuS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===String(MCUP[SET.mcu]?SET.mcu:0)));document.querySelectorAll('#headS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===String(+!!SET.head)));const T0=SET.tray,cnt=T0.filter(Boolean).length,full=cnt>=15;$('#trayG').innerHTML=T0.map((s,i)=>{const p=keyP(s);return`<button data-c="${i}" aria-pressed="${i===tSel}">${p?pic(p)+`<span>${pnm(p)}</span>`:'<span class="e">空き</span>'}</button>`}).join('');
  $('#trayN').textContent=`${cnt} / 15`;const now=tSel>=0&&keyP(T0[tSel]);$('#trayE').disabled=!now;$('#trayE span').textContent=now?`「${pnm(now)}」をはずす`:'はずす（部品をここへドラッグ）';
  const opt=(el,b,L,f)=>{const v=el.value;el.innerHTML=L.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')||'<option value="">全部、机にあります</option>';if(L.some(l=>l[0]===v))el.value=v;el.disabled=b.disabled=!L.length};
  opt($('#capS'),$('#capB'),Circuit.CAPS.map(v=>['cap:'+v,`コンデンサ ${v}µF`]).filter(a=>!onDesk(a[0])));opt($('#npnS'),$('#npnB'),[0,2120,1015].map(v=>['npn:'+v,`${Circuit.TR[v].n}（${Circuit.TR[v].d.split('。')[0]}）`]).filter(a=>!onDesk(a[0])));
@@ -662,23 +769,37 @@ Object.assign(ACT,{'足を切る':solCut,'裏返して試す':closeSolder,'ま�
 
 // ---- 毎フレーム ----
 let lastT=performance.now();
+// ---- 描く量をへらす。見た目が変わったときだけ描き、動いている間は、遅いパソコンでは少し粗く描く。止まったら、くっきり描き直す ----
+// ek＝前の絵の印、sk＝影の印、q＝動いている間の細かさ（遅いと下がる）、n＝続けて描いた回数
+const DR={k:null,sk:null,q:0,n:0,last:0,low:false,b:0,amp:0,touch:0,sharp:()=>Math.min(devicePixelRatio,2),
+ bob(now){const on=now-DR.touch<300||S.auto?1:0;DR.amp+=(on-DR.amp)*.12;if(DR.amp<.01)DR.amp=0;return Math.sin(now/900)*.03*DR.amp}};
+for(const t of['pointermove','pointerdown','wheel','keydown'])addEventListener(t,()=>{DR.touch=performance.now()},{passive:true,capture:true});
+R.shadowMap.autoUpdate=false;cv.addEventListener('webglcontextrestored',()=>{DR.k=DR.sk=null});
+function sig(){let a=7,b=7;const f=(h,v)=>(h*31+Math.round(v*1000))|0,mt=m=>{if(m.length!==undefined){for(const x of m)mt(x);return}a=(a*31+m.id)|0;a=f(a,m.opacity);if(m.color)a=f(a,m.color.r+m.color.g*3.1+m.color.b*7.3);if(m.emissive)a=f(a,m.emissiveIntensity*(1+m.emissive.r+m.emissive.g*3.1+m.emissive.b*7.3));if(m.map)a=(a*31+m.map.version*7+m.map.id)|0},go=o=>{if(!o.visible)return;const e=o.matrixWorld.elements;if(o.isMesh||o.isSprite||o.isLine||o.isPoints){let h=o.id;for(const i of[0,1,2,4,5,6,8,9,10,12,13,14])h=f(h,e[i]);if(o.geometry){const p=o.geometry.attributes.position;h=(h*31+o.geometry.id+(p?p.version*17:0))|0}if(o.isInstancedMesh){const q=o.instanceMatrix.array,n=o.count;h=(h*31+n)|0;for(let i=0;i<n;i++){const j=i*16;h=f(h,q[j]);h=f(h,q[j+12]);h=f(h,q[j+13]);h=f(h,q[j+14])}}a=(a*31+h)|0;if(o.castShadow)b=(b*31+h)|0;if(o.material)mt(o.material)}else if(o.isLight){a=f(a,o.intensity);a=f(a,e[12]+e[13]*3.1+e[14]*7.3);if(o.color)a=f(a,o.color.r+o.color.g*3.1+o.color.b*7.3)}for(const c of o.children)go(c)};go(sc);
+ for(const v of cam.matrixWorld.elements)a=f(a,v*9);for(const v of cam.projectionMatrix.elements)a=f(a,v);a=f(a,R.toneMappingExposure);
+ {const q=sun.shadow.camera;for(const v of[sun.position.x,sun.position.y,sun.position.z,sun.target.position.x,sun.target.position.y,sun.target.position.z,q.right,q.top])b=f(b,v)}return[(a*31+b)|0,b]}
+function draw(now){sc.updateMatrixWorld();const[a,b]=sig(),ch=a!==DR.k,gap=now-DR.last;
+ if(!ch&&!DR.low)return void(DR.n=0);if(!ch&&gap<220)return;// 止まったら、少し待ってくっきり描く
+ const s=DR.sharp();if(ch&&gap<250){DR.n++;if(DR.n>8){DR.ms=(DR.ms||17)*.93+gap*.07;if(DR.n>24&&DR.ms>20.5&&(DR.q||s)>1){DR.q=Math.max(1,(DR.q||s)*.85);DR.ms=17;DR.n=9}}}else if(ch)DR.n=0;
+ const w=ch&&DR.n>3&&DR.q?Math.min(DR.q,s):s;if(Math.abs(R.getPixelRatio()-w)>.01)R.setPixelRatio(w);DR.low=w<s-.01;
+ if(b!==DR.sk){DR.sk=b;R.shadowMap.needsUpdate=true}DR.k=a;DR.last=now;DR.count=(DR.count||0)+1;R.render(sc,cam)}
 function frame(now){requestAnimationFrame(frame);const raw=Math.min((now-lastT)/1000,.25),dt=Math.min(raw,.05);lastT=now;const e=1-Math.exp(-raw*7),mv=Math.abs(goal.d-cur.d)/cur.d+goal.t.distanceTo(cur.t)*.05;
  cur.t.lerp(goal.t,e);cur.d+=(goal.d-cur.d)*e;cur.p+=(goal.p-cur.p)*e;cur.y+=(goal.y-cur.y)*e;
  cam.position.set(cur.t.x+cur.d*Math.sin(cur.p)*Math.sin(cur.y),cur.t.y+cur.d*Math.cos(cur.p),cur.t.z+cur.d*Math.sin(cur.p)*Math.cos(cur.y));cam.lookAt(cur.t);cam.updateMatrixWorld();
  if(mv>.004&&lastE&&(S.held||S.tool)&&!S.auto)aimAt(lastE);
  lamp+=(S.lamp-lamp)*e;sun.intensity=.05+1.35*lamp;hemi.intensity=.06+.36*lamp;room.userData.lamp.material.emissiveIntensity=1.6*lamp;R.toneMappingExposure=.52+.34*lamp;
- simulate(Math.max(dt,.001));if(now-uiT>250)ui();
+ simulate(Math.max(dt,.001));capGo(now);if(now-uiT>250)ui();
  if(S.tool==='tester'&&S.hole&&now%200<17)Models.setLcd((S.r.v[node(S.hole)]||0).toFixed(2));
  ghost();const work=!!so;if(work)solFrame(now,dt,e);
  // 右手
  const h=S.held,w=handR.want,busy=handR.from&&now-handR.t0<(calm?1:560),bp=S.press&&comp(S.press);
- if(work)w.copy(solW);else if(busy)w.copy(handR.from).setY(handR.from.y+.5);else if(h){const a=S.aim||V(2,BT,2),lift=S.hole?.35:.9;if(!h.a&&!FOOT[h.k]){const o=HOLD[h.k][0];w.set(a.x-o.x,BT-o.y+lift,a.z-o.z)}else w.set(a.x+(h.k==='res'?.2:.05),BT+GY[h.k]+lift,(h.k==='btn'||h.k==='mcu')&&S.hole?0:a.z)}
+ if(work)w.copy(solW);else if(busy)w.copy(handR.from).setY(handR.from.y+.5);else if(h){const a=S.aim||V(2,BT,2),lift=S.hole?.35:.9,hiE=S.hole&&S.hole[0]==='E'?H.E1.y+Y0-BT:0;if(!h.a&&!FOOT[h.k]){const o=HOLD[h.k][0];w.set(a.x-o.x,BT-o.y+lift+hiE,a.z-o.z)}else w.set(a.x+(h.k==='res'?.2:.05),BT+GY[h.k]+lift+(holdE()?1.4:0),(h.k==='btn'||h.k==='mcu'&&!holdE())&&S.hole?0:a.z)}
  else if(BH)w.set(W.position.x+4.1,W.position.y+1.15,W.position.z+.9);
  else if(PH){const q=PH.o,u=q.userData;w.set(q.position.x+Math.min(u.half[0],6)*.9,q.position.y+u.half[1]+.15,q.position.z+Math.min(u.half[2],4)*.3)}
  else if(S.tool==='tester')w.set(S.aim.x,BT+1.25+(S.hole?.12:.8),S.aim.z+.75);else if(S.tool)w.set(Math.max(-2,Math.min(9,S.aim.x+3)),S.tool==='iron'?8.6:7.5,Math.max(-1,Math.min(6,S.aim.z+1)));
  else if(bp)w.set((H[bp.a].x+H[bp.b].x)/2+.1,BT+1,.1);else w.set(15.5,3.1,17.5);
  const d=handR.dip?(now-handR.dip)/260:2,dip=d<1?-Math.sin(d*Math.PI)*.45:0,act=h||S.tool||busy||bp||work;handR.yaw+=((act?(S.pose==='grab'?.75:1.02):.38)-handR.yaw)*e;handR.pos.lerp(w,1-Math.exp(-raw*(busy?11:18)));
- for(const p of['pinch','grab']){handR[p].position.copy(handR.pos);handR[p].position.y+=dip+(calm?0:Math.sin(now/900)*.03);const v=act?cur.y:0;handR.tw=(handR.tw||0)+(v-(handR.tw||0))*e*.5;handR[p].rotation.y=handR.yaw+handR.tw;handR[p].userData.hold.rotation.y=work?0:-handR.tw}
+ for(const p of['pinch','grab']){handR[p].position.copy(handR.pos);handR[p].position.y+=dip+(calm?0:DR.bob(now));const v=act?cur.y:0;handR.tw=(handR.tw||0)+(v-(handR.tw||0))*e*.5;handR[p].rotation.y=handR.yaw+handR.tw;handR[p].userData.hold.rotation.y=work?0:-handR.tw}
  for(const g of partsG.children)if(g.userData.cap){const q=S.press===g.userData.comp?.36:.45;g.userData.cap.position.y+=(q-g.userData.cap.position.y)*.4}
  {const k=svs().length>1||MADE.some(o=>o.userData.p&&o.position.x-o.userData.half[0]<-2&&o.position.z+o.userData.half[2]>2.5),a=1-Math.exp(-raw*5);handL.position.x+=((k?-19:-9.3)-handL.position.x)*a;handL.position.z+=((k?15:9.3)-handL.position.z)*a}
  // 部屋を遠くから見ている間は、手を出さない。場所を選ぶと手が出る
@@ -687,20 +808,20 @@ function frame(now){requestAnimationFrame(frame);const raw=Math.min((now-lastT)/
  clear3(now);
  // 挿しかけの部品
  if(h&&(h.a||h.k==='lead'||h.k==='usb'||FOOT[h.k])&&!(busy&&!h.a&&h.k!=='lead'&&h.k!=='usb')){const ft=FOOT[h.k]&&foot(h.k,S.hole,h.flip),Y=handR.pos.y-Y0+dip-(h.k==='lead'?.5:GY[h.k]),k=[handR.pos.x.toFixed(2),Y.toFixed(2),handR.pos.z.toFixed(2),h.a,h.flip].join();
-  if(k!==pk){pk=k;wipe(prev);if(h.k==='mcu'){const x=ft?H[ft[0]].x:handR.pos.x-7*Models.PITCH,z=ft?H[ft[0]].z:handR.pos.z-.762;{const q=V(x,Y,z);prev.add(Models.part({k:'mcu'},q,q,q,q))}}else if(h.k==='usb')prev.add(Models.usbCable(V(handR.pos.x+.9,Y,handR.pos.z)));else if(h.k==='lead')prev.add(Models.batLead(h.v==='a',V(handR.pos.x,Y,handR.pos.z),true));else if(FOOT[h.k]){const s=.254*(h.flip?-1:1),q=ft?H[S.hole]:handR.pos,z=h.k==='btn'&&ft?0:q.z,L=h.k==='btn'?[[-s,-.381],[s,-.381],[-s,.381],[s,.381]]:[[-s,0],[0,0],[s,0]];prev.add(Models.part(h,...L.map(([a,b])=>V(q.x+a,Y,z+b))))}
+  if(k!==pk){pk=k;wipe(prev);if(holdE()){const E=Models.ESPC,q=ft?H.E1:V(handR.pos.x-9*Models.PITCH,Y+.5,handR.pos.z+1.27);prev.add(Models.part({k:'mcu',v:'esp32',bare:1},q,q,q,q))}else if(h.k==='mcu'){const x=ft?H[ft[0]].x:handR.pos.x-(mcuW(h)>>1)*Models.PITCH,z=ft?H[ft[0]].z:handR.pos.z-.762;{const q=V(x,Y,z);prev.add(Models.part({k:'mcu',v:h.v},q,q,q,q))}}else if(h.k==='usb')prev.add(Models.usbCable(V(handR.pos.x+(espC()?-.9:.9),Y,handR.pos.z),false,!!espC()));else if(h.k==='lead')prev.add(Models.batLead(h.v==='a',V(handR.pos.x,Y,handR.pos.z),true));else if(FOOT[h.k]){const s=.254*(h.flip?-1:1),q=ft?H[S.hole]:handR.pos,z=h.k==='btn'&&ft?0:q.z,L=h.k==='btn'?[[-s,-.381],[s,-.381],[-s,.381],[s,.381]]:h.k==='oled'?[[-.254,0],[0,0],[.254,0],[.508,0]]:[[-s,0],[0,0],[s,0]];prev.add(Models.part(h,...L.map(([a,b])=>V(q.x+a,Y,z+b))))}
    else prev.add(Models.part(h,H[h.a],V(handR.pos.x,Y,handR.pos.z)))}}else if(prev.children.length){wipe(prev);pk=''}
  // 穴の目印・光る案内
- const tg=S.hole?(h&&FOOT[h.k]?foot(h.k,S.hole,h.flip)||[]:[S.hole]):[],nd=tg.map(node);if(h&&h.k==='usb'&&SET.guide&&!S.hole&&!S.auto){const q=usbAt();if(q)S.flash={t:now-now%3267,pos:q.clone().setX(q.x+.3),holes:[]}}else if(S.flash&&S.flash.holes&&!S.flash.holes.length&&!S.flash.obj&&!S.flash.nodes)S.flash=null,dots.flash.count=0;place(dots.aim,tg,.03);place(dots.hint,h?hints():[],.025,calm?1:1+.22*Math.sin(now/170));place(dots.net,tg.length&&SET.net?Object.keys(H).filter(k=>nd.includes(node(k))&&!tg.includes(k)):[],.012);
+ const tg=S.hole&&!holdE()?(h&&FOOT[h.k]?foot(h.k,S.hole,h.flip)||[]:[S.hole]):[],nd=tg.map(node);if(h&&h.k==='usb'&&SET.guide&&!S.hole&&!S.auto){const q=usbAt();if(q)S.flash={t:now-now%3267,pos:q.clone().setX(q.x+(espC()?-.3:.3)),holes:[]}}else if(holdE()&&SET.guide&&!S.hole&&!S.auto)S.flash={t:now-now%3267,pos:Models.ESPC.clone().setY(Models.ESPC.y+2.1),holes:[]};else if(S.flash&&S.flash.holes&&!S.flash.holes.length&&!S.flash.obj&&!S.flash.nodes)S.flash=null,dots.flash.count=0;place(dots.aim,tg,.03);place(dots.hint,h?hints():[],.025,calm?1:1+.22*Math.sin(now/170));place(dots.net,tg.length&&SET.net?Object.keys(H).filter(k=>nd.includes(node(k))&&!tg.includes(k)):[],.012);
  const f=S.flash,on=f&&now-f.t<4200;arrow.visible=!!on;if(on){const s=1+.35*Math.sin((now-f.t)/130);place(dots.flash,f.holes||[],.03,calm?1:s);arrow.position.copy(f.pos);arrow.position.y+=Y0+.35+(calm?0:Math.abs(Math.sin((now-f.t)/260))*.6);arrow.scale.setScalar(Math.max(.6,cur.d/42));beamG.children.forEach(m=>m.material.opacity=.38+.25*Math.sin((now-f.t)/130))}else if(f){S.flash=null;dots.flash.count=0;wipe(beamG)}
  const hv=!S.auto&&hover&&(!S.tool||CUT.includes((hover.userData.c||{}).k))&&!S.held?hover:null;if(hv!==S.hoverId){S.hoverId=hv;wipe(markG);if(hv)markG.add(halo(hv,'#ffd21f'))}
  for(const s of[...smokes]){const u=s.userData;u.t+=dt;if(u.t<0)continue;s.position.y+=dt*1.7;s.position.x+=dt*u.x;s.scale.setScalar(.4+u.t*1.3);s.material.opacity=Math.max(0,.5-u.t*.3);if(u.t>1.7){s.parent&&s.parent.remove(s);smokes.splice(smokes.indexOf(s),1)}}
- R.render(sc,cam)}
+ draw(now)}
 
 function start(d){try{d=d&&(d.boards||d.c)?d:JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){d={}}
  d=d||{};if(d.c)d={m:'led',boards:{led:d.c},done:[]};build();const good=c=>c&&pins(c).every(h=>H[h])&&(c.k==='bat'||Circuit.full(c));
- for(const k in d.boards||{})S.boards[k]=(d.boards[k]||[]).filter(good);S.mid=d.v>=3&&Missions.L.some(m=>m.id===d.m)?d.m:'free';if(!(d.v>=3))SET.views=0;/* 前の版のデータは残したまま、自由工作から始める */S.done=d.done||[];S.code=d.code||{};S.pcb={};for(const k in d.pcb||{})S.pcb[k]={st:d.pcb[k].st||{}};S.brd=d.brd==='pcb'?'pcb':'bb';showBrd();S.comps=(S.boards[S.mid]||[]).map(c=>({...c}));S.nid=Math.max(0,...S.comps.map(c=>c.id))+1;setTray();
+ for(const k in d.boards||{})S.boards[k]=(d.boards[k]||[]).filter(good);S.mid=d.v>=3&&Missions.L.some(m=>m.id===d.m)?d.m:'free';if(!(d.v>=3))SET.views=0;/* 前の版のデータは残したまま、自由工作から始める */S.done=d.done||[];S.code=d.code||{};S.blk=d.blk||{};S.txt=d.txt||{};S.pcb={};for(const k in d.pcb||{})S.pcb[k]={st:d.pcb[k].st||{}};S.brd=d.brd==='pcb'?'pcb':'bb';showBrd();S.comps=(S.boards[S.mid]||[]).map(c=>({...c}));S.nid=Math.max(0,...S.comps.map(c=>c.id))+1;setTray();
  setPose('pinch');S.aim=V(2,BT,2);applySet();size();view('desk',true);const ro=new ResizeObserver(size);ro.observe(stage);ro.observe($('#memo'));sync();const nw=madeInit();drawPaper();if(document.fonts)document.fonts.ready.then(drawPaper);requestAnimationFrame(frame);$('#load').remove();svRoom();if(location.hash==='#part'){history.replaceState(null,'',location.pathname);view('hand',true);if(nw){mShow(nw);const f=!BX&&fitOf(nw),k=f&&f.ok;lastO=nw;note('印刷した部品を、作業マットに置きました',k?`本物と同じ大きさです。${bdName()}が入ります。`:'本物と同じ大きさです。クリックで持ち、もう一度クリックで置きます。','good',k?'基板を入れる':'')}}else if(location.hash==='#pc'){view('pc',true);history.replaceState(null,'',location.pathname)}else if(location.hash==='#code'){history.replaceState(null,'',location.pathname);if(free()||mcuC()||mis().mcu)openCode(true);else{view('pc',true);deskOn(codeApp())}}}
-window.bench={openMenu,openChal,toChal,svs,moveSv,autoCase,svRoom,H,PARTS,TRAY,openTray,setTray,MADE,get BX(){return BX},get BH(){return BH},get SL(){return SL},fitOf,boardInto,bTake,bdTop,topOf,W:()=>W,get PH(){return PH},mFree,mMap,mY,openMade,kiSave,openSolder,closeSolder,setBrd,solAll,left0,touch,lift,solDemo,get so(){return so},openCode,openSheet,openShop,flash,get prog(){return prog},R,sc,S,SET,sync,demo,view,take,plug,drop,pickTool,go,show,cur,goal,cam,toolObj,mis,get leads(){return leads},get parts(){return partsG.children},get hover(){return hover}};// 動作確認用
+window.bench={DR,draw,ENV,heat,webOpen,webClose,espC,mcuV,isE,openMenu,openChal,toChal,svs,moveSv,autoCase,svRoom,H,PARTS,TRAY,openTray,setTray,MADE,get BX(){return BX},get BH(){return BH},get SL(){return SL},fitOf,boardInto,bTake,bdTop,topOf,W:()=>W,get PH(){return PH},mFree,mMap,mY,openMade,kiSave,openSolder,closeSolder,setBrd,solAll,left0,touch,lift,solDemo,get so(){return so},openCode,openSheet,openShop,flash,get prog(){return prog},R,sc,S,SET,sync,demo,view,take,plug,drop,pickTool,go,show,cur,goal,cam,toolObj,mis,get leads(){return leads},get parts(){return partsG.children},get hover(){return hover}};// 動作確認用
 window.claude?.hot?.snapshot?.(store);
 // 文字の形がそろってから始める（最大2秒待つ）
 const boot=async d=>{try{await Promise.race([Promise.all([500,700,900].map(w=>document.fonts.load(w+' 40px "Zen Maru Gothic"','抵抗0123456789.ΩkMµF線赤緑青光可変押電池空き'))),sleep(2000)])}catch(e){}setTimeout(()=>start(d),30)};
