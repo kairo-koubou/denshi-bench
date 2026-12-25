@@ -9,7 +9,7 @@ Adafruit_SSD1306:{n:'画面',inc:['Adafruit_SSD1306'],c:[3,6],ce:'Adafruit_SSD13
 DHT:{n:'温湿度センサー',inc:['DHT'],c:[2,3],ce:'DHT dht(27, DHT11);',ex:'begin・readTemperature・readHumidity',m:{begin:[0,1],readTemperature:[0,2],readHumidity:[0,1]}},
 WebServer:{n:'Webサーバー',esp:1,inc:['WebServer'],c:[0,1],ce:'WebServer server(80);',ex:'on・begin・handleClient・send',m:{on:[2,3],onNotFound:[1],begin:[0,1],handleClient:[0],send:[1,3],arg:[1],hasArg:[1],uri:[0],method:[0],sendHeader:[2,3]}},
 WiFi:{n:'Wi-Fi',esp:1,inc:['WiFi'],ex:'begin・status・localIP',m:{begin:[1,2],mode:[1],status:[0],isConnected:[0],localIP:[0],disconnect:[0,2],RSSI:[0],SSID:[0],macAddress:[0],setSleep:[1],setHostname:[1]}},
-Wire:{n:'I2C',inc:['Wire','Adafruit_SSD1306'],ex:'setPins・begin',m:{begin:[0,3],setPins:[2],setClock:[1]}},
+Wire:{n:'I2C',inc:['Wire','Adafruit_SSD1306'],ex:'setPins・begin',m:{begin:[0,3],setPins:[2],setSDA:[1],setSCL:[1],setClock:[1]}},
 String:{n:'文字',ex:'length・substring・toInt',m:{length:[0],c_str:[0],toInt:[0],toFloat:[0],substring:[1,2],indexOf:[1,2],toString:[0],charAt:[1],startsWith:[1],endsWith:[1],equals:[1]}}};
 const TMF=['tm_sec','tm_min','tm_hour','tm_mday','tm_mon','tm_year','tm_wday','tm_yday'];
 // ---- 画面。bufに下書きして、display()でshownへ写す ----
@@ -39,4 +39,7 @@ const DW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
 const strftime=(f,t)=>{const z=(n,k=2)=>String(n).padStart(k,'0'),R={H:()=>z(t.tm_hour),M:()=>z(t.tm_min),S:()=>z(t.tm_sec),Y:()=>String(t.tm_year+1900),y:()=>z(t.tm_year%100),m:()=>z(t.tm_mon+1),d:()=>z(t.tm_mday),e:()=>String(t.tm_mday).padStart(2),I:()=>z((t.tm_hour+11)%12+1),p:()=>t.tm_hour<12?'AM':'PM',a:()=>DW[t.tm_wday].slice(0,3),A:()=>DW[t.tm_wday],b:()=>MN[t.tm_mon].slice(0,3),B:()=>MN[t.tm_mon],j:()=>z(t.tm_yday+1,3),F:()=>R.Y()+'-'+R.m()+'-'+R.d(),T:()=>R.H()+':'+R.M()+':'+R.S(),R:()=>R.H()+':'+R.M(),'%':()=>'%'};return f.replace(/%([A-Za-z%])/g,(m,k)=>R[k]?R[k]():m)};
 // ゲームの部屋にあるWi-Fi
 const NET={ssid:'kobo-wifi',pass:'denshi123',ip:'192.168.0.23'};
-return{CLS,TMF,oled,draw,write,tmOf,strftime,NET}})();
+// スマホの枠の中のタイマー。ブラウザが枠の中を「見えていない」と見なすと、setInterval などを1秒に1回まで遅くする。
+// 「押している間、0.2秒ごとに命令を送る」ページが止まらないように、外の画面からの合図（{tk:1}）でも、時間になった物を動かす
+const TMR='(()=>{const Q=new Map(),N=window.setTimeout.bind(window),T=()=>performance.now();let id=1,bz=0;const go=()=>{if(bz)return;bz=1;const n=T();for(const[i,t]of[...Q].sort((a,b)=>a[1].at-b[1].at)){if(Q.get(i)!==t||t.at>n+1.5)continue;if(t.ms<0)Q.delete(i);else{t.at=t.at+t.ms>n?t.at+t.ms:n+t.ms;N(go,t.at-n)}try{t.f(...t.a)}catch(e){N(()=>{throw e})}}bz=0},add=(f,ms,a,rep)=>{ms=Math.max(rep?4:0,+ms||0);Q.set(id,{f:typeof f==="function"?f:()=>(0,eval)(String(f)),a,at:T()+ms,ms:rep?ms:-1});N(go,ms);return id++};window.setTimeout=(f,ms,...a)=>add(f,ms,a,0);window.setInterval=(f,ms,...a)=>add(f,ms,a,1);window.clearTimeout=window.clearInterval=i=>{Q.delete(i)};addEventListener("message",e=>{if(e.source===parent&&e.data&&e.data.tk){e.stopImmediatePropagation();go()}})})();';
+return{CLS,TMF,oled,draw,write,tmOf,strftime,NET,TMR}})();

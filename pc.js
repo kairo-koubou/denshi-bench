@@ -1,7 +1,7 @@
 // ゲームの中のパソコン：フォルダーとファイル（ブラウザの保存域に入れる）。場所は「フォルダー/名前」で表す
 window.Pc={
  HOME:'3Dモデル',BASE:['デスクトップ','3Dモデル','ドキュメント'],
- name:s=>(String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').trim().replace(/\.(stl|step|cad)$/i,'')||'buhin').slice(0,40),
+ name:s=>(String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').trim().replace(/\.(stl|step|cad|lzr|svg|dxf)$/i,'')||'buhin').slice(0,40),
  _r(){try{return JSON.parse(localStorage.pcFiles||'[]').map(f=>({...f,dir:f.dir||this.HOME}))}catch(e){return[]}},
  _w(L){localStorage.pcFiles=JSON.stringify(L)},// 容量を超えると例外。そのときは前の中身が残る
  path:f=>f.dir+'/'+f.name,base:p=>String(p||'').split('/').pop(),

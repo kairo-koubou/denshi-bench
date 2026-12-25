@@ -28,8 +28,10 @@ const SYM={
 SYM.tmp=SYM.dht=SYM.servo;SYM.npn2.p=SYM.pnp.p=SYM.npn.p;SYM.npn2.g=SYM.npn.g;SYM.pnp.g=SYM.npn.g.replace(pl([[2.413,-2.413],[1.27,-2.032],[1.778,-1.397],[2.413,-2.413]],0,'outline'),pl([[.635,-.889],[1.778,-1.27],[1.27,-1.905],[.635,-.889]],0,'outline'));
 // XIAO（14ピン）：番号1〜7＝D0〜D6、8〜14＝D7〜5V。USBを上にして、左上から左回り
 const XNM=[...Circuit.XB,...[...Circuit.XT].reverse()],isX=Circuit.isX;SYM.xiao={id:'bench:XIAO_SAMD21',r:'A',show:1,p:Object.fromEntries(XNM.map((s,i)=>[i+1,i<7?[-12.7,7.62-i*2.54,0,2.54,'bidirectional',s]:[12.7,-7.62+(i-7)*2.54,180,2.54,{GND:'power_in','3V3':'power_out','5V':'power_out'}[s]||'bidirectional',s==='5V'?'+5V':s]])),g:rc(-10.16,10.16,10.16,-10.16,.254,'background')};
-const isQ=x=>x.t==='npn',isJ=x=>/^(servo|oled|tmp|dht)$/.test(x.k),FP={oled:'Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',tmp:'Package_TO_SOT_THT:TO-92_Inline',dht:'Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Vertical',servo:'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',res:'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal',ldr:'OptoDevice:R_LDR_5.1x4.3mm_P3.4mm_Vertical',led:'LED_THT:LED_D5.0mm',btn:'Button_Switch_THT:SW_PUSH_6mm',pot:'Potentiometer_THT:Potentiometer_Bourns_3386P_Vertical',npn:'Package_TO_SOT_THT:TO-92_Inline',bat:'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical',mcu:'Module:Arduino_Nano',esp:'bench:ESP32_DevKitC_38P',xiao:'bench:XIAO_SAMD21'};
-const val=c=>({res:Circuit.OHM(c.v).replace('Ω',''),led:'LED_'+({red:'Red',green:'Green',blue:'Blue'}[c.v]),cap:c.v+'uF',btn:'SW_Push',pot:'10k',ldr:'CdS',npn:(Circuit.TR[c.v]||Circuit.TR[0]).n,servo:'Servo(GND,+,SIG)',oled:'OLED_SSD1306(GND,VCC,SCL,SDA)',tmp:'MCP9700A(+,OUT,GND)',dht:'DHT11(SIG,+,GND)',bat:'4.5V',mcu:isX(c)?'XIAO_SAMD21':Circuit.isE(c)?'ESP32_DevKitC':'Arduino_Nano'})[c.k];
+// Raspberry Pi Pico（40ピン）：番号1〜20＝GP0〜GP15の列、21〜40＝GP16〜VBUSの列。USBを上にして、左上から左回り。番号と位置は公式の図と同じ
+const isR=Circuit.isR,RNM=[...Circuit.RB,...[...Circuit.RT].reverse()];SYM.pico={id:'bench:RaspberryPi_Pico',r:'A',show:1,p:Object.fromEntries(RNM.map((s,i)=>[i+1,[i<20?-15.24:15.24,i<20?24.13-i*2.54:-24.13+(i-20)*2.54,i<20?0:180,2.54,{GND:i===2?'power_in':'passive',AGND:'passive','3V3':'power_out',VBUS:'power_out',VSYS:'passive',ADC_VREF:'passive',RUN:'input','3V3_EN':'input'}[s]||'bidirectional',s]])),g:rc(-12.7,26.67,12.7,-26.67,.254,'background')};
+const isQ=x=>x.t==='npn',isJ=x=>/^(servo|oled|tmp|dht)$/.test(x.k),FP={oled:'Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',tmp:'Package_TO_SOT_THT:TO-92_Inline',dht:'Connector_PinSocket_2.54mm:PinSocket_1x03_P2.54mm_Vertical',servo:'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',res:'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal',ldr:'OptoDevice:R_LDR_5.1x4.3mm_P3.4mm_Vertical',led:'LED_THT:LED_D5.0mm',btn:'Button_Switch_THT:SW_PUSH_6mm',pot:'Potentiometer_THT:Potentiometer_Bourns_3386P_Vertical',npn:'Package_TO_SOT_THT:TO-92_Inline',bat:'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical',mcu:'Module:Arduino_Nano',esp:'bench:ESP32_DevKitC_38P',xiao:'bench:XIAO_SAMD21',pico:'bench:RaspberryPi_Pico'};
+const val=c=>({res:Circuit.OHM(c.v).replace('Ω',''),led:'LED_'+({red:'Red',green:'Green',blue:'Blue',white:'White'}[c.v]),cap:c.v+'uF',btn:'SW_Push',pot:'10k',ldr:'CdS',npn:(Circuit.TR[c.v]||Circuit.TR[0]).n,servo:'Servo(GND,+,SIG)',oled:'OLED_SSD1306(GND,VCC,SCL,SDA)',tmp:'MCP9700A(+,OUT,GND)',dht:'DHT11(SIG,+,GND)',bat:'4.5V',mcu:isR(c)?'RaspberryPi_Pico':isX(c)?'XIAO_SAMD21':Circuit.isE(c)?'ESP32_DevKitC':'Arduino_Nano'})[c.k];
 const lib=s=>{const nm=s.id.split(':')[1];return`    (symbol ${q(s.id)}${s.pw?' (power)':''}${s.show?'':' (pin_numbers hide)'} (pin_names (offset ${s.show?1.016:0})${s.show?'':' hide'}) (in_bom yes) (on_board yes)
       (property "Reference" ${q(s.r)} (at 0 5.08 0) ${fx(s.pw?' hide':'')})
       (property "Value" ${q(nm)} (at 0 -5.08 0) ${fx()})
@@ -37,7 +39,7 @@ const lib=s=>{const nm=s.id.split(':')[1];return`    (symbol ${q(s.id)}${s.pw?' 
       (property "Datasheet" "~" (at 0 0 0) ${fx(' hide')})
       (symbol ${q(nm+'_0_1')} ${s.g})
       (symbol ${q(nm+'_1_1')}
-${Object.entries(s.p).map(([k,[x,y,a,l,t,m]])=>`        (pin ${t} line (at ${x} ${y} ${a}) (length ${l}) (name ${q(m)} ${fx()}) (number ${q(k)} ${fx()}))`).join('\n')}
+${Object.entries(s.p).map(([k,[x,y,a,l,t,m]])=>`        (pin ${t} line (at ${n(x)} ${n(y)} ${a}) (length ${l}) (name ${q(m)} ${fx()}) (number ${q(k)} ${fx()}))`).join('\n')}
       )
     )`};
 const turn=(x,y,a)=>a===90?[-y,-x]:a===180?[-x,y]:a===270?[y,x]:[x,-y];
@@ -46,15 +48,15 @@ function parts(comps){const up={},f=a=>up[a]===undefined||up[a]===a?a:up[a]=f(up
  const mc=comps.find(c=>c.k==='mcu'&&c.a),nn=i=>i<15?i:i,ok=comps.filter(c=>full(c));
  for(const c of ok){if(c.k==='wire')j(node(c.a),node(c.b));if(c.k==='btn'){j(node(c.a),node(c.c));j(node(c.b),node(c.d))}}
  // 物理的なピン順（左上のTX=1番から、1〜15＝TX…D12、16〜30＝D13…VIN）
- const mp=Circuit.isE(mc)?pins(mc).map((h,i)=>({no:i+1,name:Circuit.EN[i],h})):isX(mc)?pins(mc).map((h,i)=>({no:i<7?14-i:i-6,name:Circuit.XN[i],h})):mc?pins(mc).map((h,i)=>({no:i<15?15-i:i+1,name:i<15?NT[i]:NB[i-15],h})):[];{const g=mp.filter(p=>p.name==='GND');if(g[1])j(node(g[0].h),node(g[1].h))}
- for(const c of ok){if(c.k==='wire')continue;const kk=c.k==='npn'?{2120:'npn2',1015:'pnp'}[c.v]||'npn':Circuit.isE(c)?'esp':isX(c)?'xiao':c.k,s=SYM[kk],r=s.r,N=h=>f(node(h));let p;
+ const mp=Circuit.isE(mc)?pins(mc).map((h,i)=>({no:i+1,name:Circuit.EN[i],h})):isX(mc)?pins(mc).map((h,i)=>({no:i<7?14-i:i-6,name:Circuit.XN[i],h})):isR(mc)?pins(mc).map((h,i)=>({no:i<20?40-i:i-19,name:Circuit.RN[i],h})):mc?pins(mc).map((h,i)=>({no:i<15?15-i:i+1,name:i<15?NT[i]:NB[i-15],h})):[];mp.filter(p=>/GND$/.test(p.name)).forEach((p,i,A)=>i&&j(node(A[0].h),node(p.h)));
+ for(const c of ok){if(c.k==='wire')continue;const kk=c.k==='npn'?{2120:'npn2',1015:'pnp'}[c.v]||'npn':Circuit.isE(c)?'esp':isX(c)?'xiao':isR(c)?'pico':c.k,s=SYM[kk],r=s.r,N=h=>f(node(h));let p;
   if(c.k==='mcu')p=Object.fromEntries(mp.map(x=>[x.no,N(x.h)]));else if(c.k==='led')p={1:N(c.b),2:N(c.a)};else if(c.k==='npn')p={1:N(c.a),2:N(c.b),3:N(c.c)};else if(c.k==='oled')p={1:N(c.a),2:N(c.b),3:N(c.c),4:N(c.d)};else if(c.k==='pot'||isJ(c))p={1:N(c.a),2:N(c.b),3:N(c.c)};else p={1:N(c.a),2:N(c.b)};
-  L.push({k:kk,t:c.k,id:c.id,ref:r+(cnt[r]=(cnt[r]||0)+1),val:val(c),fp:c.k==='cap'?c.v>=1000?'Capacitor_THT:CP_Radial_D10.0mm_P5.00mm':'Capacitor_THT:CP_Radial_D6.3mm_P2.50mm':FP[kk]||FP[c.k],p})}
+  L.push({k:kk,t:c.k,id:c.id,ref:r+(cnt[r]=(cnt[r]||0)+1),val:val(c),fp:c.k==='cap'?c.v>=1000?'Capacitor_THT:CP_Radial_D10.0mm_P5.00mm':'Capacitor_THT:CP_Radial_D6.3mm_P2.50mm':c.k==='pot'&&c.v?'Potentiometer_THT:Potentiometer_Alps_RK09K_Single_Vertical':FP[kk]||FP[c.k],p})}
  // マイコンのピンは、外の部品とつながっている所だけ使う
  const ext=new Set(L.filter(x=>x.t!=='mcu').flatMap(x=>Object.values(x.p)));for(const x of L)if(x.t==='mcu')for(const k in x.p)if(!ext.has(x.p[k]))x.p[k]=null;
  const deg={};for(const x of L)for(const k in x.p)if(x.p[k])deg[x.p[k]]=(deg[x.p[k]]||0)+1;
  const bat=L.find(x=>x.k==='bat'),nano=L.find(x=>x.t==='mcu'),es=!!nano&&nano.k==='esp',name={},pin={},used=new Set(),set=(net,s)=>{if(net&&!name[net]&&!used.has(s)){name[net]=s;used.add(s)}};
- const gnd=bat?bat.p[2]:nano&&nano.p[es?14:nano.k==='xiao'?13:4],v5=nano&&(es?nano.p[1]:nano.p[nano.k==='xiao'?14:27]),vp=bat?bat.p[1]:v5||null;set(gnd,'GND');if(bat)set(vp,'+4V5');
+ const gnd=bat?bat.p[2]:nano&&nano.p[{esp:14,xiao:13,pico:3}[nano.k]||4],v5=nano&&nano.p[{esp:1,xiao:14,pico:40}[nano.k]||27],vp=bat?bat.p[1]:v5||null;set(gnd,'GND');if(bat)set(vp,'+4V5');
  if(nano){for(const m of mp){const net=nano.p[m.no];if(!net)continue;pin[net]=1;set(net,{'5V':'+5V','3V3':'+3V3',GND:'GND_USB'}[m.name]||m.name)}}
  let i=1;for(const x of L)for(const k in x.p)if(x.p[k])if(!name[x.p[k]])set(x.p[k],'N'+i++);
  return{L,deg,name,pin,gnd,vp,bat,nano}}
@@ -154,8 +156,24 @@ ${box("F.CrtYd",-1.8,-4,17.1,18.7,.05)}
 ${pads}
 )
 `}
+// Picoの基板用の形：2.54mm間隔×20ピンが2列、列の間隔17.78mm。基板は21×51mm
+function piFp(){const box=(l,a,b,c,d,w)=>`  (fp_rect (start ${a} ${b}) (end ${c} ${d}) (stroke (width ${w}) (type solid)) (fill none) (layer "${l}"))`;
+ return `(footprint "RaspberryPi_Pico" (version 20221018) (generator bench)
+  (layer "F.Cu")
+  (descr "Raspberry Pi Pico, 40 pins, row spacing 17.78mm, board 21x51mm")
+  (attr through_hole)
+  (fp_text reference "REF**" (at 8.89 -4.2) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_text value "RaspberryPi_Pico" (at 8.89 52) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_text user "USB" (at 8.89 0.6) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+${box('F.SilkS',-1.73,-1.49,19.51,49.75,.12)}
+${box('F.Fab',-1.61,-1.37,19.39,49.63,.1)}
+${box('F.Fab',4.89,-2.67,12.89,2.93,.1)}
+${box('F.CrtYd',-2.65,-3.17,20.43,50.68,.05)}
+${RNM.map((s,i)=>`  (pad "${i+1}" thru_hole ${i?'oval':'rect'} (at ${i<20?0:17.78} ${n((i<20?i:39-i)*2.54)}) (size 1.6 1.6) (drill 1) (layers "*.Cu" "*.Mask"))`).join('\n')}
+)
+`}
 function project(comps,title,id){const proj='bench_'+id,s=sheet(comps,title,proj),pro=JSON.stringify({board:{},libraries:{pinned_footprint_libs:[],pinned_symbol_libs:[]},meta:{filename:proj+'.kicad_pro',version:1},schematic:{},sheets:[],text_variables:{}},null,2);
-  const bk=s.M.L.map(x=>x.k).find(k=>k==='esp'||k==='xiao'),bl=bk?[[`${proj}/bench.kicad_sym`,`(kicad_symbol_lib (version 20220914) (generator bench)\n${lib(SYM[bk]).replace('"bench:','"')}\n)\n`],[`${proj}/sym-lib-table`,'(sym_lib_table\n  (version 7)\n  (lib (name "bench")(type "KiCad")(uri "${KIPRJMOD}/bench.kicad_sym")(options "")(descr ""))\n)\n'],[`${proj}/fp-lib-table`,'(fp_lib_table\n  (version 7)\n  (lib (name "bench")(type "KiCad")(uri "${KIPRJMOD}/bench.pretty")(options "")(descr ""))\n)\n'],[`${proj}/bench.pretty/${FP[bk].slice(6)}.kicad_mod`,bk==='esp'?espFp():xiFp()]]:[];
+  const bk=s.M.L.map(x=>x.k).find(k=>k==='esp'||k==='xiao'||k==='pico'),bl=bk?[[`${proj}/bench.kicad_sym`,`(kicad_symbol_lib (version 20220914) (generator bench)\n${lib(SYM[bk]).replace('"bench:','"')}\n)\n`],[`${proj}/sym-lib-table`,'(sym_lib_table\n  (version 7)\n  (lib (name "bench")(type "KiCad")(uri "${KIPRJMOD}/bench.kicad_sym")(options "")(descr ""))\n)\n'],[`${proj}/fp-lib-table`,'(fp_lib_table\n  (version 7)\n  (lib (name "bench")(type "KiCad")(uri "${KIPRJMOD}/bench.pretty")(options "")(descr ""))\n)\n'],[`${proj}/bench.pretty/${FP[bk].slice(6)}.kicad_mod`,{esp:espFp,xiao:xiFp,pico:piFp}[bk]()]]:[];
  const list=s.M.L.map(x=>`${x.ref}\t${x.val}\t${x.fp}`).join('\r\n');
  return{name:proj+'.zip',sch:s.sch,M:s.M,data:zip([[`${proj}/${proj}.kicad_pro`,pro],[`${proj}/${proj}.kicad_sch`,s.sch],...bl,[`${proj}/README.txt`,`\ufeff${title}\r\n\r\n1. この zip を展開します。\r\n2. ${proj}.kicad_pro を KiCad 7 以降で開きます。\r\n3. 左の一覧から ${proj}.kicad_sch を開くと、回路図が出ます。\r\n\r\n基板を注文する前に、必ず次を確かめてください。\r\n・KiCad の「エレクトリカルルールチェック（ERC）」\r\n・部品の足の並びと間隔が、実際に使う部品と合っているか\r\n  （フットプリントは代表的な形を仮に入れてあります）\r\n\r\n部品一覧\r\n${list}\r\n`]])}}
 return{project}})();

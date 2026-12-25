@@ -6,10 +6,12 @@ const IC={cad:'<rect width="48" height="48" rx="9" fill="#f0a030"/><path d="M24 
  slicer:'<rect width="48" height="48" rx="9" fill="#157a4a"/><path d="M10 36h28M13 29h22M16 22h16M20 15h8" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
  code:'<rect width="48" height="48" rx="9" fill="#1c2b33"/><path d="M18 15l-8 9 8 9M30 15l8 9-8 9" fill="none" stroke="#7fd0d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
  files:'<path d="M4 12a4 4 0 0 1 4-4h10l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#e9b949"/><path d="M4 20h40v17a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#ffd977"/>',
+ laser:'<rect width="48" height="48" rx="9" fill="#b3322a"/><path d="M24 7v15" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M9 38l15-10 15 10z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 22v7M18 25l12 7M30 25l-12 7" stroke="#ffd34d" stroke-width="2.4" stroke-linecap="round"/>',
+ lzr:'<path d="M9 4h21l9 9v31H9z" fill="#fff" stroke="#7d8a92" stroke-width="1.5"/><path d="M15 21h18v14H15z" fill="#f0dcb0" stroke="#b3322a" stroke-width="1.8"/><circle cx="24" cy="28" r="3.4" fill="#fff" stroke="#b3322a" stroke-width="1.6"/>',
  stl:'<path d="M9 4h21l9 9v31H9z" fill="#fff" stroke="#7d8a92" stroke-width="1.5"/><path d="M24 17l9 5v10l-9 5-9-5V22zM15 22l9 5 9-5M24 27v10" fill="#cdeedb" stroke="#157a4a" stroke-width="1.6" stroke-linejoin="round"/>',
  cad1:'<path d="M9 4h21l9 9v31H9z" fill="#fff" stroke="#7d8a92" stroke-width="1.5"/><path d="M24 17l9 5v10l-9 5-9-5V22zM15 22l9 5 9-5M24 27v10" fill="#ffe3b8" stroke="#a85a00" stroke-width="1.6" stroke-linejoin="round"/>'};
-const svg=k=>`<svg viewBox="0 0 48 48" aria-hidden="true">${IC[k]}</svg>`,fic=n=>/\.cad$/i.test(n)?'cad1':'stl',TYPE=n=>/\.cad$/i.test(n)?'3D設計のデータ':/\.stl$/i.test(n)?'印刷用の形（STL）':'ファイル';
-const APPS=[['cad','3D設計'],['slicer','印刷準備'],['code','プログラム'],['files','ファイル']],URLS={cad:'cad.html',slicer:'slicer.html',code:'index.html#code'};
+const svg=k=>`<svg viewBox="0 0 48 48" aria-hidden="true">${IC[k]}</svg>`,fic=n=>/\.cad$/i.test(n)?'cad1':/\.lzr$/i.test(n)?'lzr':'stl',TYPE=n=>/\.lzr$/i.test(n)?'レーザー加工のデータ':/\.cad$/i.test(n)?'3D設計のデータ':/\.stl$/i.test(n)?'印刷用の形（STL）':'ファイル';
+const APPS=[['cad','3D設計'],['slicer','印刷準備'],['laser','レーザー加工'],['code','プログラム'],['files','ファイル']],URLS={cad:'cad.html',slicer:'slicer.html',laser:'laser.html',code:'index.html#code'};
 R.innerHTML=`<style>
 *{box-sizing:border-box}[hidden]{display:none!important}:host{color-scheme:light;font:14px/1.5 "Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;color:#20292f}
 button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #58b3ff;outline-offset:1px}
@@ -33,7 +35,7 @@ let O=null,dir='',sel='',done=null;const day=t=>{const d=new Date(t);return`${d.
 const end=v=>{const f=done;done=null;$('#fw').close();if(f)f(v)};$('#x').onclick=()=>end(null);$('#fw').addEventListener('cancel',e=>{e.preventDefault();if(!$('#ask').hidden)return ask();end(null)});
 function ask(t,yes,f,bad){const a=$('#ask');a.hidden=!t;a.textContent='';if(!t)return;a.append(el('span','',t));const y=el('button',bad?'bad sp':'ok sp',yes),n=el('button','','やめる');y.onclick=()=>{ask();f()};n.onclick=()=>ask();a.append(y,n);y.focus()}
 function win(o){O=o;sel='';$('#act').textContent='';dir=o.dir&&Pc.dirs().includes(o.dir)?o.dir:Pc.HOME;$('#ti').textContent=o.title;ask();draw();foot();if(!$('#fw').open)$('#fw').showModal();if(o.mode==='save'){const i=$('#nm');i.focus();i.select()}return new Promise(r=>done=r)}
-const shown=()=>Pc.list(dir).filter(f=>!O.ext||f.name.toLowerCase().endsWith(O.ext));
+const shown=()=>Pc.list(dir).filter(f=>!O.ext||[].concat(O.ext).some(x=>f.name.toLowerCase().endsWith(x)));
 function draw(){const D=$('#dr');D.textContent='';for(const d of Pc.dirs()){const b=el('button');b.innerHTML=svg('files');b.append(el('span','',d));b.setAttribute('aria-current',d===dir);b.onclick=()=>{dir=d;sel='';ask();draw();foot()};D.append(b)}
  const n=el('button','n','＋ 新しいフォルダー');n.onclick=()=>{const i=el('input');i.placeholder='フォルダーの名前';i.setAttribute('aria-label','新しいフォルダーの名前');n.replaceWith(i);i.focus();let ok=0;const f=()=>{if(ok++)return;const m=Pc.mkdir(i.value);if(m)dir=m;draw();foot()};i.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();f()}if(e.key==='Escape'){e.preventDefault();ok=1;draw()}};i.onblur=f};D.append(n);
  const F=$('#fl'),L=shown();F.textContent='';if(!L.length){F.append(el('p','',O.mode==='save'?'このフォルダーには、まだファイルがありません。':O.empty||'このフォルダーには、ファイルがありません。'));return}
@@ -47,7 +49,7 @@ function foot(keep){const a=$('#act'),old=$('#nm')&&$('#nm').value;a.textContent
  if(O.mode==='open'){if(O.extra)btn(O.extra[0],()=>{const f=O.extra[1];end(null);f()});btn('キャンセル',()=>end(null),'sp');btn('開く',pick,'ok',!sel);return}
  btn('名前を変える',()=>{const f=Pc.find(sel),x=/\.[a-z0-9]+$/i.exec(f.name);a.textContent='';const i=el('input');i.value=Pc.name(f.name);i.maxLength=40;i.setAttribute('aria-label','新しい名前');const go=()=>{const n=Pc.name(i.value)+(x?x[0]:'');if(n!==f.name&&Pc.list(dir).some(q=>q.name===n))return ask('同じ名前のファイルがあります。別の名前にしてください。','わかりました',()=>i.focus());sel=Pc.rename(sel,n);try{const j=JSON.parse(localStorage.printJob||'null');if(j&&Pc.split(j.name).join('/')===Pc.path(f)){j.name=sel;localStorage.printJob=JSON.stringify(j)}}catch(e){}draw();foot()};i.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();go()}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();foot()}};a.append(i);btn('やめる',()=>foot());btn('決定',go,'ok');i.focus();i.select()},'',!sel||Pc.find(sel)?.ro);
  btn('削除',()=>{const n=Pc.base(sel);ask(`「${n}」を削除しますか？ 元には戻せません。`,'削除する',()=>{Pc.del(sel);sel='';draw();foot()},true)},'',!sel||Pc.find(sel)?.ro);btn('自分のパソコンへコピー',()=>Pc.save(Pc.base(sel),Pc.get(sel)),'',!sel);btn('開く',pick,'ok sp',!sel)}
-const launch=p=>{const u=/\.cad$/i.test(p)?'cad.html':/\.stl$/i.test(p)?'slicer.html':'';if(!u)return;const t=u+'#'+encodeURIComponent(p);if(location.pathname.endsWith('/'+u)){D0.leave?.();location.hash=encodeURIComponent(p);location.reload()}else go(t)};
+const launch=p=>{const u=/\.cad$/i.test(p)?'cad.html':/\.lzr$/i.test(p)?'laser.html':/\.stl$/i.test(p)?'slicer.html':'';if(!u)return;const t=u+'#'+encodeURIComponent(p);if(location.pathname.endsWith('/'+u)){D0.leave?.();location.hash=encodeURIComponent(p);location.reload()}else go(t)};
 const go=u=>{D0.leave?.();location.href=u};
 // ---- デスクトップ ----
 let D0={},clk=0;
