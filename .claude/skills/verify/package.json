@@ -1,0 +1,7 @@
+{
+  "name": "denshi-bench-verify",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "node check.mjs" },
+  "dependencies": { "clipper-lib": "6.4.2", "playwright": "^1.63.0", "three": "0.128.0" }
+}
