@@ -78,4 +78,12 @@ const envs=()=>Promise.all(['env1','env0'].map(n=>one(new Promise((r,no)=>{const
 function env(R,i){const w=i.width,h=i.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(i,0,0);const s=x.getImageData(0,0,w,h).data,b=new Uint8Array(w*h*4);
  for(let j=0;j<h;j++)for(let k=0;k<w;k++){const o=(j*w+k)*4,q=((h-1-j)*w+k)*4,l=[0,1,2].map(e=>(s[o+e]/255)**2*8),e=Math.max(-20,Math.ceil(Math.log2(Math.max(...l,1e-6)))),z=2**-e*255;for(let a=0;a<3;a++)b[q+a]=Math.min(255,Math.round(l[a]*z));b[q+3]=e+128}
  const t=new T.DataTexture(b,w,h,T.RGBAFormat,T.UnsignedByteType);t.encoding=T.RGBEEncoding;t.mapping=T.EquirectangularReflectionMapping;t.needsUpdate=true;const p=new T.PMREMGenerator(R),r=p.fromEquirectangular(t).texture;p.dispose();t.dispose();return r}
-return{start,load,set,env}})();
+// ---- 3Dプリンタ・レーザー加工機・ラジコンの画面で使う ----
+// 作業机の設定「部屋をリアルにする」に合わせる
+const want=()=>{try{const v=JSON.parse(localStorage['bench-set']||'{}').real;if(v!=null)return!!v}catch(e){}return!(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<700)};
+// 読み込み中の表示を出して、jobを待つ。読み込めないときや、待たないときは false
+function wait(job){return new Promise(r=>{const L=document.createElement('div');L.id='roomLoad';L.innerHTML='<div><p>部屋を読み込んでいます</p><progress max="1" value="0"></progress><button hidden>軽い部屋で始める</button></div>';document.querySelector('#c').after(L);const b=L.querySelector('button'),t=setTimeout(()=>b.hidden=false,4000);let end=false;const fin=v=>{if(end)return;end=true;clearTimeout(t);r(v);requestAnimationFrame(()=>requestAnimationFrame(()=>L.remove()))};b.onclick=()=>fin(false);job(v=>L.querySelector('progress').value=v).then(fin,e=>{console.warn('部屋を読み込めません',e);fin(false)})})}
+// 作業机と同じ部屋を、右へxずらしたグループ g に入れる。old＝軽い部屋にするとき
+async function page({R,sc,g,x,hemi,sun,k,more,old}){if(!want())return old();const f=Models.room(true);let e;const ok=await wait(async p=>{const[d]=await load(f,p);e=env(R,d);return true});if(!ok)return old();
+ set(1,1);for(const b of[U.b0,U.b1,U.bc])b.value.x+=x;g.add(f);if(more)more(g);sc.environment=e;R.toneMappingExposure=.86;hemi.intensity=.45;hemi.color.set(0xfff0d6);sun.intensity=1.18;sun.position.copy(sun.target.position).add(V(-40,62,-14).multiplyScalar(k));/* 光の来る向きは、窓に合わせる */}
+return{start,load,set,env,envs,tx,art,want,wait,page}})();

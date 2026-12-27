@@ -3,8 +3,8 @@
 const T=THREE,$=s=>document.querySelector(s),cv=$('#c'),{M,box,rbox}=Models,V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI,fx=(v,n=1)=>String(Math.round(v*10**n)/10**n);
 const rn=new T.WebGLRenderer({canvas:cv,antialias:true});rn.outputEncoding=T.sRGBEncoding;rn.toneMapping=T.ACESFilmicToneMapping;rn.toneMappingExposure=1.05;rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;
 const sc=new T.Scene();sc.background=new T.Color('#b9b2a4').convertSRGBToLinear();const cam=new T.PerspectiveCamera(36,1,2,900);
-sc.add(new T.HemisphereLight(0xfff6e8,0x6b5b48,.75));const sun=new T.DirectionalLight(0xfff0dc,1.9);sun.position.set(-34,96,62);sun.target.position.set(0,0,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-75,right:75,top:62,bottom:-92,near:5,far:240});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sc.add(sun,sun.target);
-const rm=Models.room();rm.position.x=-Models.SPOT.cutter.x;sc.add(rm);{const l=Models.laptop();l.show('home');rm.add(l.g);const p=Models.printer();p.P.position.copy(Models.SPOT.printer);rm.add(p.P)}
+const hemi=new T.HemisphereLight(0xfff6e8,0x6b5b48,.75);sc.add(hemi);const sun=new T.DirectionalLight(0xfff0dc,1.9);sun.position.set(-34,96,62);sun.target.position.set(0,0,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-75,right:75,top:62,bottom:-92,near:5,far:240});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sc.add(sun,sun.target);
+const rm=new T.Group();rm.position.x=-Models.SPOT.cutter.x;sc.add(rm);RealRoom.page({R:rn,sc,g:rm,x:rm.position.x,hemi,sun,k:1.66,old:()=>rm.add(Models.room())});{const l=Models.laptop();l.show('home');rm.add(l.g);const p=Models.printer();p.P.position.copy(Models.SPOT.printer);rm.add(p.P)}
 const K=Models.cutter(),{bed,gan,head,spot,glow,dot,lid,BX,BY,BZ}=K;sc.add(K.P);
 // ---- データ ----
 let job=null,D=null,J=null,Z=null,MT=null,ST0=[],tot=1,tau=0,spd=1,idx=0,st='load',ex=0,ck={},plate=null,pcs=[],eng=[],rib=null,rq=[],boxes=[],res=[],fire=0,out=false,frame=0,tw=null,haze=0,on=false,free=false;

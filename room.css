@@ -29,3 +29,6 @@ select{border:1px solid #8d8e89;border-radius:3px;background:#fff}
 .bad,.warn{color:var(--red)}.good{color:var(--green)}
 @media(max-width:760px){#top{padding:0 4px;font-size:13px}#top button,#top a{padding:0 7px;min-height:39px}#box{left:8px;right:8px;bottom:8px;width:auto;max-width:none;max-height:64vh}#box p{margin:3px 0 6px}}
 .pri,.pri:hover{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.pri:hover{background:#a01f17}
+
+/* 部屋を読み込んでいる間の表示 */
+#roomLoad{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#f1f1ed;color:#222629;font-size:18px}#roomLoad p{margin:0 0 12px}#roomLoad progress{display:block;width:240px;margin:0 auto;accent-color:#222629}#roomLoad button:not([hidden]){margin-top:18px}

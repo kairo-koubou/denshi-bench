@@ -2,9 +2,9 @@
 {
 const T=THREE,$=s=>document.querySelector(s),cv=$('#c'),{M,box,cyl,tube,rbox,tex,tm}=Models,V=(x,y,z)=>new T.Vector3(x,y,z);
 const rn=new T.WebGLRenderer({canvas:cv,antialias:true});rn.outputEncoding=T.sRGBEncoding;rn.toneMapping=T.ACESFilmicToneMapping;rn.toneMappingExposure=1.05;rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;
-const sc=new T.Scene();sc.background=new T.Color('#b9b2a4').convertSRGBToLinear();const cam=new T.PerspectiveCamera(36,1,1,600);
-sc.add(new T.HemisphereLight(0xfff6e8,0x6b5b48,.75));const sun=new T.DirectionalLight(0xfff0dc,1.9);sun.position.set(-28,62,42);sun.target.position.set(0,5,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:50,bottom:-40,near:5,far:140});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;sc.add(sun,sun.target);
-const rm=Models.room();rm.position.x=-Models.SPOT.printer.x;sc.add(rm);const{P,bed,gan,head,bl,hot,lcC,lcT,sp,fm,BY,NZ}=Models.printer();sc.add(P);
+const sc=new T.Scene();sc.background=new T.Color('#b9b2a4').convertSRGBToLinear();const cam=new T.PerspectiveCamera(36,1,1,900);
+const hemi=new T.HemisphereLight(0xfff6e8,0x6b5b48,.75);sc.add(hemi);const sun=new T.DirectionalLight(0xfff0dc,1.9);sun.position.set(-28,62,42);sun.target.position.set(0,5,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:50,bottom:-40,near:5,far:140});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;sc.add(sun,sun.target);
+const rm=new T.Group();rm.position.x=-Models.SPOT.printer.x;sc.add(rm);RealRoom.page({R:rn,sc,g:rm,x:rm.position.x,hemi,sun,k:1.05,more:g=>{const c=Models.cutter();c.P.position.copy(Models.SPOT.cutter);g.add(c.P)},old:()=>rm.add(Models.room())});const{P,bed,gan,head,bl,hot,lcC,lcT,sp,fm,BY,NZ}=Models.printer();sc.add(P);
 const LT=Models.laptop();LT.show("sent");rm.add(LT.g);
 // フィラメント
 const COLS=[['オレンジ','#f07a1a'],['あお','#2375d8'],['みどり','#2fa35a'],['あか','#d8332b'],['しろ','#f2f1ec'],['くろ','#2b2d30']];let col=0;
