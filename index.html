@@ -143,7 +143,7 @@ body:has(.soldering) #bar :is(.g1,.g2,.g3,.dd){display:none}
 /* はんだ付け */
 #sol{left:12px;top:12px;background:#fff;border:1px solid #9a9b95;border-radius:0;box-shadow:0 2px 5px #0003}#sol h1{font-weight:700}#sol button{background:#fff}#sol button:hover{background:#e9e9e3}#sol button[aria-pressed=true]{background:var(--ink);color:#fff}.gauge{background:#deded9;border-radius:0}.gauge .zone{background:#9cc7b2}.gauge b{background:var(--ink);border-radius:0}.gauge b.ok{background:var(--green)}
 #pin{top:12px;max-height:calc(100% - 24px);border:1px solid #9a9b95;border-radius:0;box-shadow:0 2px 5px #0003}#pin button{background:#fff}#pin button:hover{background:#e9e9e3}#pin button[aria-pressed=true]{background:var(--ink)}#pinR{border-radius:0}
-#load{background:var(--case);color:var(--ink);font-weight:400;font-size:18px}
+#load{background:var(--case);color:var(--ink);font-weight:400;font-size:18px}#load p{margin:0 0 12px}#load progress{display:block;width:240px;margin:0 auto;accent-color:var(--ink)}#load button{margin-top:18px}#realS:not(:empty){display:block}
 #tray :is(#ohm,#ohmU,.oh select){border:1px solid #8d8e89;border-radius:3px;font-weight:400}#tray .add:disabled{background:#e3e3de!important;border-color:#e3e3de;color:var(--sub);opacity:1}#memo li,#misB,#say span,#say b,#chalD b,.paper p{word-break:auto-phrase}
 @media(max-width:1140px){#bar button{padding:0 6px}#bar .g{padding:0 2px}}
 @media(max-width:1010px){#menuB{display:block}#menu{display:none;position:absolute;left:0;top:100%;width:min(320px,100%);max-height:calc(100vh - 60px);overflow-y:auto;background:#fff;border:1px solid #9a9b95;box-shadow:0 3px 8px #0003}#menu.open{display:block}#bar #menu .g{display:block;border:0;border-bottom:1px solid var(--line);padding:4px 0}#bar #menu button{display:block;width:100%;text-align:left;padding:0 16px;min-height:40px}#menu .dd{display:block}#menu .dd>button{display:none!important}#menu .pop{display:block!important;position:static;border:0;box-shadow:none;padding:0;width:auto}#bar #menu [aria-pressed=true]{background:none;box-shadow:inset 3px 0 0 var(--red)}#menuB[aria-expanded=true]{background:#fff}}
@@ -203,6 +203,7 @@ body:has(.soldering) #bar :is(.g1,.g2,.g3,.dd){display:none}
 <label class="chk"><input type="checkbox" id="s-memo">チャレンジの手順を出す</label>
 <label class="chk"><input type="checkbox" id="s-views">上のバーを出す</label>
 <label class="chk"><input type="checkbox" id="s-dock">下に部品の一覧を出す</label>
+<label class="chk"><input type="checkbox" id="s-real"><span>部屋をリアルにする（重いときは切る）<span id="realS" role="status"></span></span></label>
 <h2>操作</h2><dl><dt>クリック</dt><dd>部品や道具を持つ。穴をクリックすると挿す。基板の外をクリックするとしまう</dd><dt>ドラッグ</dt><dd>視点を回す。部品を持ったままでもOK</dd><dt>Eキー ／ 右クリック</dt><dd>カーソルの先の物を持つ。押しボタンをはずすときもこれ</dd><dt>2本指スクロール・ピンチ・ホイール</dt><dd>カーソルの場所へ拡大・縮小</dd><dt>Hキー</dt><dd>上のバー・手順・部品の一覧を、まとめて隠す・出す</dd><dt>R ／ スペース ／ Ctrl+Z</dt><dd>トランジスタ・サーボの線の向き ／ 押しボタンを押す ／ 元に戻す</dd></dl>
 <p class="tm">Raspberry Pi is a trademark of Raspberry Pi Ltd. このアプリは個人が作った物で、部品やボードの会社の公式の物ではありません。</p>
 <div><button id="setD">初期値に戻す</button><button id="setX">閉じる</button></div></section>
@@ -224,7 +225,7 @@ body:has(.soldering) #bar :is(.g1,.g2,.g3,.dd){display:none}
 <script src="circuit.js"></script>
 <script src="devs.js"></script>
 <script src="missions.js"></script>
-<script src="models.js"></script>
+<script src="realroom.js"></script><script src="models.js"></script>
 <script src="mcu.js"></script>
 <script src="blocks.js"></script>
 <script src="diagram.js"></script>

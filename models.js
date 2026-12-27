@@ -336,7 +336,10 @@ function desk2(g,wood){const k=M('#222426',.55,.35),X=DESK2;rbox(g,99,3,DESK[1],
  [['#f07a1a',-6],['#2375d8',1.2],['#2fa35a',8.4],['#f2f1ec',15.6]].forEach(([c,x])=>{const o=new T.Group();for(const z of[-3,3]){const r=cyl(o,8.6,.4,M('#2b3034',.5),0,0,z);r.rotation.x=Math.PI/2}const q=cyl(o,7.4,5.6,M(c,.5),0,0,0);q.rotation.x=Math.PI/2;o.rotation.y=Math.PI/2;o.position.set(X+x,57.5,-29.5);g.add(o)});
  rbox(g,15,9,10,.5,M('#c8a878',.95),X+36,53.3,-29.5)}
 
-function room(){const g=new T.Group(),k=M('#222426',.55,.35);
+// リアルな部屋（realroom.js）のとき：紙・ふた・目盛りなど、絵のある物と透ける物だけを残す
+function keepSmall(g){g.updateMatrixWorld(true);const k=[];g.traverse(m=>{if(m.isMesh&&(m.material.transparent||m.material.map))k.push(m)});for(const m of k){m.geometry=m.geometry.clone().applyMatrix4(m.matrixWorld);m.castShadow=false}while(g.children.length)g.remove(g.children[0]);for(const m of k){m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);g.add(m)}
+ const l=new T.Mesh(new T.BoxGeometry(66,.3,3.6),new T.MeshStandardMaterial({color:0xffffff,emissive:0xffe6c0,emissiveIntensity:1.6}));l.position.set(-6,64.2,-25);g.add(l);g.userData.lamp=l;g.userData.real=true}
+function room(real){const g=new T.Group(),k=M('#222426',.55,.35);if(!real){
  mesh(new T.PlaneGeometry(760,260),M('#cfc9bd',.95),0,40,-37,g);
  const fl=plane(g,760,300,M('#6b5137',.9),0,-72,80);
  const wood=tex(2048,1024,(x,w,h)=>{const p=['#dcb47c','#e2bd88','#d7ac72','#dfb880'];for(let i=0;i<5;i++){const y=i*h/5;x.fillStyle=p[i%4];x.fillRect(0,y,w,h/5+1);
@@ -350,7 +353,7 @@ function room(){const g=new T.Group(),k=M('#222426',.55,.35);
  box(g,106,7,5,k,0,69,-30);const bar=box(g,70,1.6,5,M('#d9dbdc',.4,.6),-6,64.5,-25);
  g.userData.lamp=box(g,66,.3,3.6,new T.MeshStandardMaterial({color:0xffffff,emissive:0xfff2dc,emissiveIntensity:1.6}),-6,63.6,-25);g.userData.lamp.castShadow=false;
  // アームライト
- const al=M('#dcdedf',.35,.7);for(const o of[-.9,.9]){tube(g,[[46+o,4,-20],[42+o,46,-24]],.45,al);tube(g,[[42,46+o,-24],[-3,66+o,-22]],.45,al)}box(g,7,7,7,M('#8f9496',.35,.8),46,3.5,-20);cyl(g,2.6,1.6,al,42,46,-24).rotation.x=Math.PI/2;
+ const al=M('#dcdedf',.35,.7);for(const o of[-.9,.9]){tube(g,[[46+o,4,-20],[42+o,46,-24]],.45,al);tube(g,[[42,46+o,-24],[-3,66+o,-22]],.45,al)}box(g,7,7,7,M('#8f9496',.35,.8),46,3.5,-20);cyl(g,2.6,1.6,al,42,46,-24).rotation.x=Math.PI/2}
  // オシロスコープ
  {const o=new T.Group();rbox(o,31,17,8,1,M('#e4e5e2',.5));const s=mesh(new T.PlaneGeometry(17.5,11),tm(tex(700,440,(x,w,h)=>{x.fillStyle='#0b1a1d';x.fillRect(0,0,w,h);x.strokeStyle='#29474b';for(let i=1;i<10;i++){x.strokeRect(i*70,0,0,h);x.strokeRect(0,i*55,w,0)}x.strokeStyle='#ffe14a';x.lineWidth=5;x.beginPath();for(let i=0;i<=w;i+=4)x.lineTo(i,h/2-Math.sin(i/45)*110);x.stroke()}),.25,{emissive:0xffffff,emissiveIntensity:0}),-5,1.2,4.03,o);s.material.emissiveMap=s.material.map;s.material.emissiveIntensity=.7;
   for(let i=0;i<3;i++)for(let j=0;j<4;j++){const q=cyl(o,j===0?1:.65,1,M(j===0?'#55585a':'#c2c5c4'),6.6+i*3.4,5.8-j*3,4.3);q.rotation.x=Math.PI/2}for(let i=0;i<4;i++)cyl(o,.8,1.4,STEEL(),-9+i*4.6,-6.4,4.4).rotation.x=Math.PI/2;o.position.set(-2,34,-26.5);g.add(o)}
@@ -372,7 +375,7 @@ function room(){const g=new T.Group(),k=M('#222426',.55,.35);
  // 電源装置
  rbox(g,15,8,12,.6,BLACK(),39,4,-23.5);
  // カッターマット A4
- {const W=30,D=22,t=tex(2100,1540,(x,w,h)=>{const s=70;x.fillStyle='#0e6b58';x.fillRect(0,0,w,h);for(let i=0;i<=28;i++){x.strokeStyle=i%5?'#7fb9a9aa':'#e2f1ec';x.lineWidth=i%5?2:4;x.beginPath();x.moveTo((1+i)*s,s);x.lineTo((1+i)*s,h-s);x.stroke()}for(let i=0;i<=20;i++){x.strokeStyle=i%5?'#7fb9a9aa':'#e2f1ec';x.lineWidth=i%5?2:4;x.beginPath();x.moveTo(s,(1+i)*s);x.lineTo(w-s,(1+i)*s);x.stroke()}
+ if(real)keepSmall(g);else{const W=30,D=22,t=tex(2100,1540,(x,w,h)=>{const s=70;x.fillStyle='#0e6b58';x.fillRect(0,0,w,h);for(let i=0;i<=28;i++){x.strokeStyle=i%5?'#7fb9a9aa':'#e2f1ec';x.lineWidth=i%5?2:4;x.beginPath();x.moveTo((1+i)*s,s);x.lineTo((1+i)*s,h-s);x.stroke()}for(let i=0;i<=20;i++){x.strokeStyle=i%5?'#7fb9a9aa':'#e2f1ec';x.lineWidth=i%5?2:4;x.beginPath();x.moveTo(s,(1+i)*s);x.lineTo(w-s,(1+i)*s);x.stroke()}
    x.fillStyle='#e2f1ec';x.font='22px sans-serif';x.textAlign='center';for(let i=0;i<=28;i++){x.fillText(i,(1+i)*s,h-28);for(let m=0;m<10&&i<28;m++)x.fillRect((1+i+m/10)*s,h-s,1.5,m===5?16:9)}for(let i=0;i<=20;i++)x.fillText(20-i,36,(1+i)*s+8);x.font='bold 34px sans-serif';x.fillStyle='#0e6b58';x.fillRect(22*s+3,s+3,6*s-6,s*2-6);x.fillStyle='#e2f1ec';x.fillText('CUTTING MAT A4',25*s,2*s+12)});
   rbox(g,W,.12,D,.6,M('#0b5a4a',.85),0,.07,4);plane(g,W-.8,D-.8,tm(t,.85),0,.135,4)}
  return g}
